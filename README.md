@@ -1,0 +1,179 @@
+# ছড়া মার্বেল · Chora Marble
+
+A 3D take on the Bangladeshi village marble game. It runs as a single file: `index.html` (Three.js r170 from a CDN, custom physics, procedural audio, no other assets).
+
+## Run it
+
+- **Quickest:** double-click `index.html`. It needs internet for Three.js and Google Fonts.
+- **Recommended (and needed for phones on your Wi-Fi):** serve the folder:
+  ```bash
+  npx serve .            # or: python -m http.server 8000
+  ```
+  Then open `http://<your-PC-IP>:3000` on your phone.
+
+## Play online with a friend (built in)
+
+1. Open the hosted game, pick **🌐 অনলাইন / Online**, then tap **Create room**.
+2. Send your friend the 5-letter code or the share link (`…/?room=CODE`).
+3. Your friend opens the link and taps **Join**. The game starts automatically and the host plays green.
+
+This needs no server. The two browsers connect peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com) only to find each other. The host is the referee:
+- Shots are sent as `{vx, vz}` and simulated identically on both sides.
+- After each shot, the host sends the settled positions and scores.
+
+Very strict networks (some office or school Wi-Fi) can block peer-to-peer. A public TURN relay is configured as a fallback. If connecting still fails, try mobile data. Keep the game tab in the foreground while playing.
+
+## Difficulty
+
+- **Aim guide:** Long / Short / Off, chosen in the menu. Short is the default and shows only the first stretch of the path.
+- **Hand wobble:** your aim sways, and the sway grows with power², so long hard shots need a well-timed release.
+- **No auto-aim:** each turn the camera faces near the target, but never straight down the line.
+- **এক বিঘত (hand-span) rule:** after a hit, if the two marbles end closer than 3.5 units, the hit marble is moved 3.5 units away. No free taps.
+
+## Controls
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Aim and shoot | Press anywhere, drag **back**, release | Same |
+| Rotate view | `A`/`D`, `←`/`→`, right-drag, ⟲ ⟳ | Two-finger drag, ⟲ ⟳ |
+| Zoom | Mouse wheel | – |
+| Overview | `V` / 🗺️ | 🗺️ |
+| Mute / Menu | `M` / `Esc` | 🔊 / ☰ |
+
+The dotted line shows the first stretch of your path. If the path reaches the other marble, a ghost ring and coloured dots show where that marble will go.
+
+## Rules as implemented
+
+- Hit the other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. A miss passes the turn.
+- **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
+- A marble knocked into the khop pops back out onto the rim.
+- First to **20** wins: *বিশে বিশ – খেলা ফিনিশ!*
+
+## How the code is organised (inside `index.html`)
+
+| Section | What it does |
+|---|---|
+| `CFG`, `RHYMES`, `STYLES`, `WORLD` | Tuning constants, rhyme list, and the seeded layout of bricks and grass |
+| **Physics** (`physStep`, `simulateShot`, `computePreview`) | Fixed 120 Hz 2D rolling physics with a bowl-shaped khop. It is **pure and deterministic**: only `+ − × ÷ √`, no trig, no randomness. |
+| Scene builders | Procedural mud texture, polar ground mesh with the khop bowl, instanced grass, jittered bricks, huts, trees, hay, fence |
+| Marbles | `MeshPhysicalMaterial` glass (transmission + clearcoat + attenuation tint) with twisted cat's-eye vanes inside |
+| `Particles` | Shader point sprites for dust, sparks and confetti |
+| `sfx`, `Voice` | Web Audio synthesis (clink, roll, knock, plop, dhol, fanfare) and Web Speech rhymes |
+| Game flow | `newGame → startTurn → shoot → handleEvent → onSettled` |
+| AI (`aiPlan`) | Runs a few hundred shots through the real physics engine, scores each outcome, checks the best ones against its own hand-shake, then adds difficulty-based aim error |
+| Input, camera, loop | Slingshot drag, orbit camera, fixed-timestep loop |
+
+Tuning tips: change `decelMud`, `decelGrass` and `maxShot` to alter how far marbles roll; change `holeDepth` and `holeR` to make the khop easier or harder; change `DIFF` to adjust bot strength.
+
+## Splitting into modules
+
+Use Vite (`npm create vite@latest chora-marble -- --template vanilla`, then `npm i three`) and cut the file along the existing section comments:
+
+```
+src/
+  config.js        CFG, RHYMES, STYLES
+  world.js         seeded WORLD layout (shared by client + server)
+  physics.js       bowlY, frictionAt, physStep, simulateShot, computePreview   ← no DOM / no THREE
+  ai.js            scoreOutcome, aiPlan
+  render/
+    scene.js       renderer, sky/env, lights
+    terrain.js     ground texture + mesh, grass, bricks, props
+    marbles.js     makeMarble, vanes, caustics, decals
+    particles.js   Particles class + bursts
+  audio/sfx.js     procedural sounds
+  audio/voice.js   speech synthesis
+  ui/hud.js        HUD, toasts, rhymes, menu/win overlays
+  input.js         pointer/keyboard → aim
+  camera.js        follow/orbit camera
+  game.js          state machine (turns, scoring, khop rule)
+  net/             (optional) online adapters, see below
+  main.js          wires everything + the frame loop
+```
+
+Keep `physics.js`, `world.js` and `config.js` free of DOM and Three.js code. Node can then import them, so an authoritative server and unit tests use exactly the same rules.
+
+## Adding online multiplayer
+
+### Key idea: send the shot, not the positions
+
+The physics is deterministic and the world is seeded, so a turn is fully described by one message: **`{ vx, vz }` (the shooter's starting velocity) plus the state before the shot**. Every client runs `physStep` locally and gets the same result. JavaScript doubles are IEEE-754, and the step only uses `+ − × ÷ Math.sqrt`, which are exact on every engine. To be safe, the active player (or the server) also sends the **settled positions** after each shot, and everyone snaps to them. That corrects any drift.
+
+The flow for each turn:
+
+1. Shooter releases → client sends `shot {seq, vx, vz}`.
+2. Server checks it's that player's turn and that the speed is ≤ `CFG.maxShot`, then broadcasts it.
+3. All clients call `shoot(vx, vz)` and animate locally, so there's no lag while rolling.
+4. Server (or shooter) simulates and broadcasts `settled {seq, phys, scores, needKhop, cur}`, and clients snap to it.
+
+### Option A: Socket.io with an authoritative Node server
+
+```js
+// server.js  —  npm i socket.io
+import { Server } from 'socket.io';
+import { simulateShot, CFG } from './src/physics.js';   // same module as the client
+import { WORLD } from './src/world.js';
+
+const io = new Server(3001, { cors: { origin: '*' } });
+const rooms = new Map();   // roomId -> { players:[sid,sid], state }
+
+io.on('connection', (sock) => {
+  sock.on('join', (roomId) => {
+    const r = rooms.get(roomId) ?? { players: [], state: freshState() };
+    if (r.players.length >= 2) return sock.emit('full');
+    r.players.push(sock.id); rooms.set(roomId, r); sock.join(roomId);
+    sock.emit('joined', { seat: r.players.length - 1, state: r.state });
+    if (r.players.length === 2) io.to(roomId).emit('start', r.state);
+  });
+
+  sock.on('shot', ({ roomId, vx, vz }) => {
+    const r = rooms.get(roomId); if (!r) return;
+    const seat = r.players.indexOf(sock.id);
+    if (seat !== r.state.cur || Math.hypot(vx, vz) > CFG.maxShot + 1e-6) return;   // anti-cheat
+    io.to(roomId).emit('shot', { seat, vx, vz });                     // clients animate now
+    const res = simulateShot(r.state.phys, seat, vx, vz, 4000);       // server decides the outcome
+    applyRules(r.state, seat, res);  // same scoring / khop / turn logic as game.js
+    io.to(roomId).emit('settled', r.state);
+  });
+
+  sock.on('disconnect', () => { /* mark seat empty, notify room, allow rejoin by token */ });
+});
+```
+
+On the client, put a small adapter in front of the existing calls:
+
+```js
+// net/socket.js
+const sock = io('https://your-server:3001');
+export const net = {
+  join: (room) => sock.emit('join', room),
+  sendShot: (vx, vz) => sock.emit('shot', { roomId, vx, vz }),
+  onShot: (fn) => sock.on('shot', fn),        // → shoot(vx, vz)
+  onSettled: (fn) => sock.on('settled', fn),  // → copy phys/scores, startTurn()
+};
+```
+
+In `pointerEnd`, call `net.sendShot()` instead of `shoot()` when online, and only allow aiming when `G.cur === mySeat`. The existing `G.mode` switch gets a third value, `'online'`.
+
+### Option B: Firebase Realtime Database (no server to run)
+
+```js
+import { initializeApp } from 'firebase/app';
+import { getDatabase, ref, push, onChildAdded, set, onValue } from 'firebase/database';
+const db = getDatabase(initializeApp(firebaseConfig));
+
+// write a shot
+push(ref(db, `rooms/${roomId}/shots`), { seat: mySeat, vx, vz, seq, at: Date.now() });
+// everyone replays shots in order
+onChildAdded(ref(db, `rooms/${roomId}/shots`), (s) => shoot(s.val().vx, s.val().vz));
+// the shooter publishes the settled state; others snap to it
+set(ref(db, `rooms/${roomId}/state`), { phys, scores, needKhop, cur, seq });
+onValue(ref(db, `rooms/${roomId}/state`), (s) => applySettled(s.val()));
+```
+
+Add Security Rules so only the seat whose turn it is can push a shot, and reject `vx² + vz² > maxShot²`. Without a server, the shooter's client is the referee. That's fine for friends; use a Cloud Function (running `physics.js`) if you need cheat-proof results.
+
+### Extras worth adding
+
+- Room codes or invite links, a rematch button, and reconnecting with a seat token.
+- Show the opponent's live aim by sending `{dir, power}` at about 10 Hz while they drag. It's purely cosmetic.
+- Use a turn timer (for example 30 s) to stop players from stalling.
