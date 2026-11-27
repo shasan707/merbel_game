@@ -248,9 +248,11 @@ button{font-family:inherit;cursor:pointer}
     <div class="row"><label>নিশানা গাইড · Aim guide</label>
       <div class="seg" data-key="guide"><button data-v="long">লম্বা<small>Long · easy</small></button><button data-v="short" class="on">ছোট<small>Short</small></button><button data-v="off">নেই<small>Off · pro</small></button></div>
     </div>
+    <div class="row"><label>মার্বেল ক্ষয় · Marble wear</label>
+      <div class="seg" data-key="wear"><button data-v="off">বন্ধ<small>Off</small></button><button data-v="real" class="on">বাস্তব<small>Realistic</small></button><button data-v="arcade">দ্রুত<small>Arcade · breaks fast</small></button></div>
+    </div>
     <div class="row toggles">
       <label class="tg"><input type="checkbox" id="optKhop" checked><span>খোপ নিয়ম<br><small>Khop at 5/10/15</small></span></label>
-      <label class="tg"><input type="checkbox" id="optWear" checked><span>মার্বেল ক্ষয়<br><small>Wear &amp; shatter</small></span></label>
       <label class="tg"><input type="checkbox" id="optVoice" checked><span>ছড়া কণ্ঠ<br><small>Speak rhymes</small></span></label>
       <label class="tg hidden" id="botFillTg"><input type="checkbox" id="optBotFill" checked><span>খালি আসনে বট<br><small>Fill empty seats</small></span></label>
     </div>
@@ -484,13 +486,26 @@ function computePreview(ms0, shooter, vx, vz, maxLen) {
   return { pts, contact };
 }
 /* durability loss from a marble–marble impact (relative normal speed) */
-function impactDamage(s) {
-  if (s < 0.8) return 0;
-  if (s < 6) return 5 + (s - 0.8) / 5.2 * 10;          // light / medium: 5–15 %
-  if (s < 10) return 15 + (s - 6) / 4 * 15;            // firm: 15–30 %
-  return Math.min(50, 30 + (s - 10) / 4 * 20);         // full power: 30–50 %
-}
+/* Durability loss for one marble in a marble–marble impact.
+   s = relative normal speed, hp = that marble's current durability, struck = it was the slower one.
+   'real'  : glass is tough — impacts below S0 do nothing; above it, damage grows with impact
+             energy (s² − S0²); existing cracks make further damage worse (crack growth).
+             ≈ 8 point-blank full-power smashes, ≈ 14 ordinary full-power hits to break a marble.
+   'arcade': the original fast-breaking table (5–15 % light, 30–50 % full power). */
+const WEAR = { S0: 3, K: 0.05, CAP: 12, CRACK_GROWTH: 0.6 };
 const STRUCK_FACTOR = 1.15;   // the slower (struck) marble takes a bit more
+function wearDamage(s, hp, struck, mode) {
+  let d;
+  if (mode === 'off') return 0;
+  if (mode === 'arcade') {
+    if (s < 0.8) return 0;
+    d = s < 6 ? 5 + (s - 0.8) / 5.2 * 10 : s < 10 ? 15 + (s - 6) / 4 * 15 : 30 + (s - 10) / 4 * 20;
+    return Math.min(50, d * (struck ? STRUCK_FACTOR : 1));
+  }
+  if (s <= WEAR.S0) return 0;
+  d = Math.min(WEAR.CAP, WEAR.K * (s * s - WEAR.S0 * WEAR.S0)) * (1 + WEAR.CRACK_GROWTH * (1 - hp / 100));
+  return d * (struck ? STRUCK_FACTOR : 1);
+}
 
 /* =====================================================================
    RENDERER / SCENE
@@ -1197,7 +1212,7 @@ Voice.init();
    vis[i].mode: 'hand' (waiting behind the line) | 'field' | 'hidden' (shattered / unused)
    ===================================================================== */
 const G = {
-  mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: true, voice: true, guide: 'short', target: 20, botFill: true,
+  mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: 'real', voice: true, guide: 'short', target: 20, botFill: true,
   phase: 'menu', stage: 'toss', paused: false, players: [], order: [], turnPos: 0, cur: 0, tossIdx: 0,
   shot: null, acc: 0, ai: null, token: 0, aimVis: null,
 };
@@ -1426,18 +1441,19 @@ function scorePoint(s) {
   if (p.score >= G.target) s.win = true;
 }
 function applyImpact(e) {
-  const base = impactDamage(e.s);
-  if (base <= 0) return;
   const struck = e.si <= e.sj ? e.i : e.j;
+  let any = false;
   for (const k of [e.i, e.j]) {
     const p = G.players[k]; if (!p || phys[k].out) continue;
-    const dmg = Math.min(50, base * (k === struck ? STRUCK_FACTOR : 1));
+    const dmg = wearDamage(e.s, p.hp, k === struck, G.wear);
+    if (dmg <= 0) continue;
+    any = true;
     p.hp = Math.max(0, p.hp - dmg);
     setWear(k, p.hp);
     if (p.hp <= 0) shatterMarble(k);
-    else if (dmg >= 14) sfx.crack(dmg);
+    else if (dmg >= 4) sfx.crack(dmg * 3);
   }
-  updateHUD();
+  if (any) updateHUD();
 }
 function shatterMarble(k) {
   const m = phys[k], v = vis[k], p = G.players[k], st = STYLES[k];
@@ -1469,7 +1485,7 @@ function handleEvent(e) {
       if (G.khopRule && p.needKhop) { s.lockedHit = true; toast('🔒 আগে খোপে ফেলো!', "Doesn't count — drop into the Khop first"); }
       else { scorePoint(s); updateHUD(); }
     }
-    if (G.wear && G.stage === 'main') applyImpact(e);
+    if (G.wear !== 'off' && G.stage === 'main') applyImpact(e);
   } else if (e.t === 'wall') {
     if (e.s > 0.3) { sfx.thud(e.s); dustBurst(e.x, e.z, Math.min(14, e.s * 3), 0.8); }
   } else if (e.t === 'brick') {
@@ -1693,11 +1709,13 @@ function scoreOutcome(r, me, needHole, toss, P) {
   for (const e of r.ev) {
     if (e.t === 'hit') {
       if (e.i === me || e.j === me) hit = true;
-      if (G.wear && !toss) {
-        const b = impactDamage(e.s);
-        if (b > 0) {
-          const st = e.si <= e.sj ? e.i : e.j;
-          for (const k of [e.i, e.j]) { const before = hp[k]; hp[k] -= Math.min(50, b * (k === st ? STRUCK_FACTOR : 1)); if (before > 0 && hp[k] <= 0) { if (k === me) selfBreak = true; else oppBreak++; } }
+      if (G.wear !== 'off' && !toss) {
+        const st = e.si <= e.sj ? e.i : e.j;
+        for (const k of [e.i, e.j]) {
+          const before = hp[k];
+          if (before <= 0) continue;
+          hp[k] -= wearDamage(e.s, before, k === st, G.wear);
+          if (hp[k] <= 0) { if (k === me) selfBreak = true; else oppBreak++; }
         }
       }
     }
@@ -1922,7 +1940,7 @@ function applyModeUI() {
   if (!on && Net.peer) { Net.close(); setNet(''); }
 }
 $('optBotFill').addEventListener('change', () => { G.botFill = $('optBotFill').checked; applyModeUI(); if (Net.role === 'host' && !Net.started) Net.broadcastLobby(); });
-function readOptions() { G.khopRule = $('optKhop').checked; G.voice = $('optVoice').checked; G.wear = $('optWear').checked; G.botFill = $('optBotFill').checked; }
+function readOptions() { G.khopRule = $('optKhop').checked; G.voice = $('optVoice').checked; G.botFill = $('optBotFill').checked; }
 $('bPlay').onclick = () => { sfx.init(); readOptions(); try { localStorage.setItem('chora-name', myName()); } catch (_) {} G.mode = G.mode === 'online' ? 'ai' : G.mode; newGame(localRoster()); };
 $('bResume').onclick = () => {
   sfx.init(); G.voice = $('optVoice').checked;
@@ -2091,7 +2109,7 @@ function launchOnline() {
 }
 function startOnlineLocal(cfg, roster, mySeat) {
   G.mode = 'online';
-  G.khopRule = !!cfg.khopRule; G.wear = cfg.wear !== false; G.guide = GUIDE[cfg.guide] ? cfg.guide : 'short';
+  G.khopRule = !!cfg.khopRule; G.wear = ['off', 'real', 'arcade'].includes(cfg.wear) ? cfg.wear : 'real'; G.guide = GUIDE[cfg.guide] ? cfg.guide : 'short';
   G.target = cfg.target === 15 ? 15 : 20; G.difficulty = DIFF[cfg.difficulty] ? cfg.difficulty : 'normal';
   Net.seat = mySeat;
   const rs = roster.slice(0, MAXP).map((r, i) => ({

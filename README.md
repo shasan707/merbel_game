@@ -41,15 +41,15 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
 ## Marble wear, cracks and shattering
 
 - Every marble starts at **100% durability**. Your chip in the top bar shows a health bar, and the active marble has a health ring on the ground.
-- In a marble-on-marble hit, both marbles lose durability. The loss depends on the impact speed:
+- In a marble-on-marble hit, both marbles can lose durability. The **Marble wear** menu setting picks one of three models:
 
-  | Hit | Durability lost |
-  |---|---|
-  | Light or medium | 5–15% |
-  | Firm | 15–30% |
-  | Full power | 30–50% (capped at 50) |
+  | Setting | How it works | Marble breaks after |
+  |---|---|---|
+  | **Realistic** (default) | Glass is tough. Impacts slower than speed 3 do nothing. Harder ones chip it, in proportion to impact energy (speed² − 3²) × 0.05. A single hit can take at most 12%. Existing cracks make each new hit up to 60% worse. | ≈ 8 point-blank full-power smashes, ≈ 14 normal full-power hits, ≈ 22 firm hits |
+  | **Arcade** | The original fast table: 5–15% for light hits, 15–30% for firm, 30–50% for full power | 2–3 hard hits |
+  | **Off** | No wear | never |
 
-  The slower (struck) marble takes 15% more.
+  In every mode, the slower (struck) marble takes 15% more. Tune the realistic model with `WEAR` (`S0`, `K`, `CAP`, `CRACK_GROWTH`) in `index.html`.
 - **Below 60%** the glass shows fracture lines; **below 30%** it is badly cracked and chipped. Worn glass also gets cloudier.
 - **At 0%** the marble shatters into flying glass shards, with a breaking-glass sound and a screen shake. That player loses **2 points** (never below 0) and gets a fresh 100% marble at a safe spot. If your own marble shatters, your turn ends.
 - Wear applies to the main game, not the opening toss. It can be switched off in the menu.
