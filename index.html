@@ -9,49 +9,51 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Galada&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --p1:#2fd39a; --p1b:#2a7de1; --p2:#ff5a3c; --p2b:#ffb22e;
-  --ink:#fff7e6; --panel:rgba(42,26,13,.74); --gold:#ffd166;
-}
+:root{ --ink:#fff7e6; --panel:rgba(42,26,13,.78); --gold:#ffd166; }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b1b0f;color:var(--ink);
   font-family:'Hind Siliguri',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer}
-
-/* ---------- HUD ---------- */
-.hud{position:fixed;inset:0;pointer-events:none}
-.board{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  display:flex;align-items:center;gap:8px;width:min(720px,calc(100% - 16px))}
-.pcard{--pc:var(--p1);flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:16px;
-  background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  border:2px solid rgba(255,255,255,.08);transition:border-color .3s,box-shadow .3s,transform .3s;position:relative}
-.pcard.p2{--pc:var(--p2);flex-direction:row-reverse;text-align:right}
-.pcard.active{border-color:var(--pc);box-shadow:0 0 18px -2px var(--pc);transform:translateY(2px)}
-.swatch{flex:none;width:34px;height:34px;border-radius:50%;
+.ball{border-radius:50%;
   background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 9%,transparent 24%),
              conic-gradient(from 20deg,var(--c1),var(--c2),var(--c1),var(--c2),var(--c1));
   box-shadow:inset -4px -6px 10px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.45)}
-.p1 .swatch{--c1:#1460ff;--c2:#0fd17d}
-.p2 .swatch{--c1:#ff2222;--c2:#ffaa00}
-.pinfo{flex:1;min-width:0}
-.pname{font-weight:700;font-size:clamp(13px,3.4vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pips{display:flex;gap:2px;margin-top:5px}
-.p2 .pips{justify-content:flex-end}
-.pip{width:clamp(4px,1.15vw,8px);height:clamp(4px,1.15vw,8px);border-radius:50%;background:rgba(255,255,255,.18);flex:none}
-.pip.ms{outline:1.5px solid var(--gold);outline-offset:1px}
-.pip.on{background:var(--pc)}
-.pscore{font-family:'Galada',cursive;font-size:clamp(26px,7vw,40px);line-height:1;min-width:1.3em;text-align:center;
-  text-shadow:0 2px 0 rgba(0,0,0,.4)}
-.lock{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3a2616;
-  font-size:11px;font-weight:700;padding:1px 9px;border-radius:10px;white-space:nowrap;animation:pulse .8s infinite alternate}
+
+/* ---------- HUD: one compact chip per player ---------- */
+.hud{position:fixed;inset:0;pointer-events:none}
+.board{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;
+  max-width:calc(100% - 12px);overflow-x:auto;padding:2px 4px 12px;scrollbar-width:none;pointer-events:auto;touch-action:pan-x}
+.board::-webkit-scrollbar{display:none}
+.chip{--pc:#2fd39a;flex:none;width:clamp(116px,17vw,172px);display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:14px;
+  background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.08);
+  position:relative;transition:border-color .3s,box-shadow .3s,transform .3s,opacity .3s}
+.chip.active{border-color:var(--pc);box-shadow:0 0 14px -2px var(--pc);transform:translateY(3px)}
+.chip .sw{flex:none;width:26px;height:26px}
+.chip.broken .sw{filter:grayscale(1) brightness(.6)}
+.chip.left{opacity:.7}
+.chip .info{flex:1;min-width:0}
+.chip .nm{font-weight:700;font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.me .nm::before{content:'⭐ '}
+.chip .bars{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.chip .prog,.chip .hpb{height:4px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.chip .prog i,.chip .hpb i{display:block;height:100%;width:0;border-radius:3px;transition:width .35s,background .35s}
+.chip .prog i{background:var(--pc)}
+.chip .sc{font-family:'Galada',cursive;font-size:26px;line-height:1;min-width:1.15em;text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.chip .ord{position:absolute;top:-7px;left:-3px;background:#1d1208;border:1px solid var(--pc);font-size:10px;font-weight:700;padding:0 5px;border-radius:8px}
+.chip .lk{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3a2616;font-size:10px;
+  font-weight:700;padding:0 7px;border-radius:8px;white-space:nowrap;animation:pulse .8s infinite alternate}
 @keyframes pulse{to{transform:translateX(-50%) scale(1.08)}}
-.vs{font-family:'Galada',cursive;font-size:20px;color:var(--gold);text-shadow:0 2px 0 #000}
-.turn{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 76px);left:50%;transform:translateX(-50%);
-  text-align:center;background:rgba(30,18,8,.6);padding:6px 18px;border-radius:999px;font-weight:700;
-  font-size:clamp(13px,3.4vw,16px);max-width:94vw}
-.turn{transition:opacity .3s}
+@media (max-width:600px){
+  .chip{width:122px;padding:5px 7px;gap:5px}
+  .chip .sw{width:20px;height:20px}
+  .chip .sc{font-size:22px}
+  .chip .nm{font-size:11.5px}
+}
+.turn{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 64px);left:50%;transform:translateX(-50%);
+  text-align:center;background:rgba(30,18,8,.62);padding:6px 18px;border-radius:999px;font-weight:700;
+  font-size:clamp(13px,3.4vw,16px);max-width:94vw;transition:opacity .3s}
 .hud.rolling .turn{opacity:0}
 .turn small{display:block;font-weight:400;opacity:.85;font-size:.78em}
 
@@ -63,7 +65,6 @@ button{font-family:inherit;cursor:pointer}
 .plabel{position:absolute;left:max(46px,calc(env(safe-area-inset-left) + 46px));bottom:110px;font-weight:800;font-size:18px;
   text-shadow:0 2px 3px #000;opacity:0;transition:opacity .15s}
 .plabel.show{opacity:1}
-
 .tools{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
   display:flex;gap:8px;pointer-events:auto}
 .tools button{width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:var(--panel);
@@ -80,7 +81,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- popups ---------- */
 #rhymes{position:fixed;left:0;right:0;top:24%;display:flex;justify-content:center;pointer-events:none;z-index:5}
-.rhyme{--pc:var(--p1);position:absolute;text-align:center;width:96vw;animation:rhyme 2.9s cubic-bezier(.2,.9,.3,1.2) forwards}
+.rhyme{--pc:#2fd39a;position:absolute;text-align:center;width:96vw;animation:rhyme 2.9s cubic-bezier(.2,.9,.3,1.2) forwards}
 .rhyme .num{display:inline-block;background:var(--pc);color:#fff;font-weight:800;border-radius:999px;padding:2px 14px;
   font-size:clamp(14px,3.6vw,20px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .rhyme .bn{font-family:'Galada',cursive;font-size:clamp(36px,10vw,78px);line-height:1.25;color:#ffe066;
@@ -89,7 +90,7 @@ button{font-family:inherit;cursor:pointer}
 @keyframes rhyme{0%{transform:scale(.2) rotate(-8deg);opacity:0}12%{transform:scale(1.15) rotate(2deg);opacity:1}
   22%{transform:scale(1) rotate(0)}75%{transform:translateY(0);opacity:1}100%{transform:translateY(-70px);opacity:0}}
 #toast{position:fixed;left:50%;top:44%;transform:translate(-50%,0) scale(.8);opacity:0;pointer-events:none;z-index:20;
-  background:rgba(30,18,8,.82);border:2px solid var(--gold);padding:8px 20px;border-radius:16px;text-align:center;transition:.25s}
+  background:rgba(30,18,8,.85);border:2px solid var(--gold);padding:8px 20px;border-radius:16px;text-align:center;transition:.25s;max-width:92vw}
 #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 #toast b{font-size:clamp(16px,4.4vw,22px)}
 #toast small{display:block;opacity:.8}
@@ -100,61 +101,94 @@ button{font-family:inherit;cursor:pointer}
 #announce .sub{font-weight:700;text-shadow:0 2px 4px #000}
 @keyframes ann{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
 
-/* ---------- overlays ---------- */
+/* shatter popup */
+#shatter{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:21;pointer-events:none;text-align:center;width:min(440px,92vw);
+  background:linear-gradient(#4a1010ee,#2a0808ee);border:3px solid #ff5a5a;border-radius:20px;padding:14px 16px;
+  box-shadow:0 0 40px rgba(255,60,60,.5),0 20px 50px rgba(0,0,0,.6)}
+#shatter.show{animation:shat .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes shat{0%{transform:translate(-50%,-50%) scale(.3) rotate(-6deg);opacity:0}60%{transform:translate(-50%,-50%) scale(1.08) rotate(1deg);opacity:1}
+  100%{transform:translate(-50%,-50%) scale(1)}}
+#shatter .sx{font-size:40px;line-height:1}
+#shatter .sb{font-family:'Galada',cursive;font-size:clamp(28px,8vw,40px);color:#ffdede;-webkit-text-stroke:1px #600;paint-order:stroke fill}
+#shatter .ss{font-weight:700;font-size:15px}
+#shatter .se{font-size:13px;opacity:.85}
+#shatter .who{margin-top:6px;font-weight:700;color:var(--gold)}
+
+/* toss ranking */
+#tossBoard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;width:min(420px,92vw);pointer-events:none;
+  background:linear-gradient(#5d3c20f2,#3b2513f2);border:3px solid #8f5f32;border-radius:22px;padding:14px 16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);animation:shat .45s cubic-bezier(.2,1.4,.4,1) both}
+#tossBoard h3{margin:0 0 2px;text-align:center;font-family:'Galada',cursive;font-size:clamp(24px,7vw,34px);color:var(--gold);font-weight:400}
+#tossBoard .sub{text-align:center;font-size:12px;opacity:.8;margin-bottom:8px}
+.trow{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.25);margin:4px 0;
+  border-left:4px solid var(--pc);animation:rowin .4s both}
+.trow .tk{width:30px;text-align:center;font-size:18px;font-weight:800}
+.trow .sw{width:22px;height:22px;flex:none}
+.trow .tn{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .td{font-weight:700;font-variant-numeric:tabular-nums}
+@keyframes rowin{from{opacity:0;transform:translateX(-20px)}}
+
+/* ---------- overlays / menu ---------- */
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto;
   background:radial-gradient(ellipse at center,rgba(30,16,6,.35),rgba(12,6,2,.82));pointer-events:auto;touch-action:pan-y}
-.card{width:min(440px,100%);margin:auto;background:linear-gradient(#5d3c20,#3b2513);border-radius:24px;padding:20px 20px 16px;
+.card{width:min(460px,100%);margin:auto;background:linear-gradient(#5d3c20,#3b2513);border-radius:24px;padding:18px 18px 14px;
   border:3px solid #8f5f32;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.12)}
-.logo{text-align:center;margin-bottom:6px}
-.logo .bn{display:block;font-family:'Galada',cursive;font-size:clamp(46px,13vw,64px);line-height:1.15;color:var(--gold);
+.logo{text-align:center;margin-bottom:4px}
+.logo .bn{display:block;font-family:'Galada',cursive;font-size:clamp(44px,12vw,60px);line-height:1.15;color:var(--gold);
   -webkit-text-stroke:2px #4a230a;paint-order:stroke fill;text-shadow:0 5px 0 #4a230a}
 .logo .en{letter-spacing:.35em;font-weight:700;font-size:13px;opacity:.85}
-.deco{display:flex;justify-content:center;gap:14px;margin:10px 0 14px}
-.deco i{width:38px;height:38px;border-radius:50%;display:block;animation:bob 2s ease-in-out infinite alternate;
-  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 9%,transparent 24%),
-             conic-gradient(from 20deg,var(--c1),var(--c2),var(--c1),var(--c2),var(--c1));
-  box-shadow:inset -5px -7px 12px rgba(0,0,0,.4),0 6px 10px rgba(0,0,0,.4)}
-.deco i:nth-child(1){--c1:#1460ff;--c2:#0fd17d}
-.deco i:nth-child(2){--c1:#ff2222;--c2:#ffaa00;animation-delay:.5s}
-.deco i:nth-child(3){--c1:#9b5de5;--c2:#f15bb5;animation-delay:1s}
-@keyframes bob{to{transform:translateY(-8px)}}
-.row{margin:10px 0}
+.deco{display:flex;justify-content:center;gap:9px;margin:8px 0 10px}
+.deco i{width:26px;height:26px;display:block;animation:bob 2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-7px)}}
+.row{margin:9px 0}
 .row>label{display:block;font-size:13px;opacity:.8;margin:0 0 5px 4px}
 .seg{display:flex;background:rgba(0,0,0,.32);border-radius:14px;padding:4px;gap:4px}
-.seg button{flex:1;padding:10px 4px;border:none;border-radius:10px;background:transparent;color:#f5e6c8;font-weight:600;font-size:14px}
+.seg button{flex:1;padding:9px 2px;border:none;border-radius:10px;background:transparent;color:#f5e6c8;font-weight:600;font-size:14px;min-width:0}
 .seg button.on{background:var(--gold);color:#3a2414}
 .seg button small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.textin{width:100%;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);color:#fff;
+  font:600 16px 'Hind Siliguri',sans-serif;user-select:text;-webkit-user-select:text;outline:none}
+.textin:focus{border-color:var(--gold)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px}
+.tg{flex:1 1 30%;min-width:120px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);padding:8px 10px;border-radius:12px;font-size:13px;cursor:pointer;line-height:1.25}
+.tg input{width:18px;height:18px;accent-color:#f1a02a;flex:none}
+.tg small{opacity:.75}
+.play{width:100%;margin-top:12px;padding:13px;border:none;border-radius:16px;background:linear-gradient(#ffcf4d,#f19a1d);
+  color:#3a1f08;font-weight:700;font-size:20px;box-shadow:0 5px 0 #a25a0c}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a25a0c}
+.play:disabled{filter:grayscale(.8) brightness(.8);cursor:not-allowed}
 .play.small{font-size:17px;padding:11px;margin-top:4px}
+.ghost{width:100%;margin-top:10px;padding:11px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:transparent;
+  color:#fff;font-weight:600;font-size:16px}
 .joinrow{display:flex;gap:8px;margin-top:10px}
-.joinrow input{flex:1;min-width:0;padding:11px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);
-  color:#fff;font:700 18px 'Hind Siliguri',sans-serif;letter-spacing:.2em;text-transform:uppercase;text-align:center;user-select:text;-webkit-user-select:text}
+.joinrow input{flex:1;min-width:0;letter-spacing:.2em;text-transform:uppercase;text-align:center;font-size:18px;font-weight:700}
 .joinrow .ghost{width:auto;margin:0;padding:11px 14px}
 .netstatus{margin-top:10px;text-align:center;font-size:13px;line-height:1.5}
 .netstatus .code{font:700 34px ui-monospace,Consolas,monospace;letter-spacing:.25em;color:var(--gold)}
 .netstatus .link{word-break:break-all;opacity:.75;font-size:12px;margin:2px 0 6px;user-select:text;-webkit-user-select:text}
 .netstatus .ghost{margin-top:4px}
+.lobby{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.lobby span{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.32);padding:4px 10px 4px 5px;border-radius:999px;font-size:12.5px;font-weight:600}
+.lobby span i{width:16px;height:16px;display:block}
+.lobby span.empty{opacity:.45;font-weight:400}
 .spin{display:inline-block;animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.toggles{display:flex;flex-wrap:wrap;gap:8px}
-.tg{flex:1 1 45%;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);padding:9px 10px;border-radius:12px;font-size:13px;cursor:pointer}
-.tg input{width:18px;height:18px;accent-color:#f1a02a}
-.play{width:100%;margin-top:14px;padding:13px;border:none;border-radius:16px;background:linear-gradient(#ffcf4d,#f19a1d);
-  color:#3a1f08;font-weight:700;font-size:20px;box-shadow:0 5px 0 #a25a0c}
-.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a25a0c}
-.ghost{width:100%;margin-top:10px;padding:11px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:transparent;
-  color:#fff;font-weight:600;font-size:16px}
-.rules{margin-top:14px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px;font-size:13px}
+.rules{margin-top:12px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px;font-size:13px}
 .rules summary{cursor:pointer;font-weight:700}
 .rules ul{padding-left:18px;margin:8px 0 2px}
 .rules li{margin:4px 0}
 .rules li small{opacity:.7}
 .winT{text-align:center}
-.winT .crown{font-size:54px}
-.winT .who{font-family:'Galada',cursive;font-size:clamp(38px,11vw,56px);color:var(--gold);-webkit-text-stroke:1.5px #4a230a;paint-order:stroke fill;line-height:1.2}
+.winT .crown{font-size:50px}
+.winT .who{font-family:'Galada',cursive;font-size:clamp(36px,10vw,54px);color:var(--gold);-webkit-text-stroke:1.5px #4a230a;paint-order:stroke fill;line-height:1.2}
 .winT .line{font-family:'Galada',cursive;font-size:22px;margin:6px 0}
-.stats{display:flex;justify-content:space-around;margin:14px 0 4px;background:rgba(0,0,0,.25);border-radius:12px;padding:10px}
-.stats div{text-align:center;font-size:12px;opacity:.9}
-.stats b{display:block;font-size:22px;font-family:'Galada',cursive}
+.stats{margin:10px 0 4px;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 10px;text-align:left}
+.srow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px}
+.srow:last-child{border:none}
+.srow .sw{width:18px;height:18px;flex:none}
+.srow .n{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow b{font-family:'Galada',cursive;font-size:20px;min-width:1.4em;text-align:right}
+.srow small{opacity:.75;min-width:96px;text-align:right}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#2b1b0f;z-index:50}
 </style>
 </head>
@@ -162,21 +196,7 @@ button{font-family:inherit;cursor:pointer}
 <canvas id="c" tabindex="0"></canvas>
 
 <div id="hud" class="hud hidden">
-  <div class="board">
-    <div class="pcard p1" id="pc0">
-      <div class="swatch"></div>
-      <div class="pinfo"><div class="pname" id="pn0">তুমি</div><div class="pips" id="pp0"></div></div>
-      <div class="pscore" id="ps0">০</div>
-      <div class="lock hidden" id="pl0">🔒 আগে খোপ</div>
-    </div>
-    <div class="vs">বনাম</div>
-    <div class="pcard p2" id="pc1">
-      <div class="swatch"></div>
-      <div class="pinfo"><div class="pname" id="pn1">বট</div><div class="pips" id="pp1"></div></div>
-      <div class="pscore" id="ps1">০</div>
-      <div class="lock hidden" id="pl1">🔒 আগে খোপ</div>
-    </div>
-  </div>
+  <div class="board" id="board"></div>
   <div class="turn" id="turn"></div>
   <div class="power" id="power"><div class="pfill" id="pfill"></div></div>
   <div class="plabel" id="plabel">0%</div>
@@ -193,41 +213,63 @@ button{font-family:inherit;cursor:pointer}
 <div id="rhymes"></div>
 <div id="toast"></div>
 <div id="announce"><div class="big" id="annBig"></div><div class="sub" id="annSub"></div></div>
+<div id="shatter" class="hidden">
+  <div class="sx">💥</div>
+  <div class="sb">মার্বেল ভেঙে গেছে!</div>
+  <div class="ss">নতুন মার্বেল নিতে ২ পয়েন্ট কাটা যাবে</div>
+  <div class="se">Marble Shattered! −2 Points for a new marble</div>
+  <div class="who" id="shatWho"></div>
+</div>
+<div id="tossBoard" class="hidden">
+  <h3 id="tossTitle"></h3>
+  <div class="sub">প্রথম দান — খোপ থেকে দূরত্ব · Opening toss — distance from the Khop</div>
+  <div id="tossList"></div>
+</div>
 
 <div id="menu" class="overlay">
   <div class="card">
     <div class="logo"><span class="bn">ছড়া মার্বেল</span><span class="en">CHORA MARBLE</span></div>
-    <div class="deco"><i></i><i></i><i></i></div>
+    <div class="deco" id="deco"></div>
+    <div class="row" id="nameRow"><label>তোমার নাম · Your name</label>
+      <input id="nameIn" class="textin" maxlength="14" placeholder="যেমন: রাতুল" autocomplete="off" spellcheck="false">
+    </div>
     <div class="row"><label>খেলার ধরন · Mode</label>
-      <div class="seg" data-key="mode"><button data-v="ai" class="on">🤖 বট<small>vs Bot</small></button><button data-v="pvp">👥 এক ফোনে<small>Pass &amp; Play</small></button><button data-v="online">🌐 অনলাইন<small>with a friend</small></button></div>
+      <div class="seg" data-key="mode"><button data-v="ai" class="on">🤖 বট<small>vs Bots</small></button><button data-v="pvp">👥 এক ফোনে<small>Pass &amp; Play</small></button><button data-v="online">🌐 অনলাইন<small>Room code</small></button></div>
     </div>
-    <div class="row hidden" id="onlineRow">
-      <button id="bHost" class="play small">🏠 রুম খোলো · Create room</button>
-      <div class="joinrow"><input id="roomIn" maxlength="6" placeholder="কোড · CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bJoin" class="ghost">যোগ দাও · Join</button></div>
-      <div id="netStatus" class="netstatus"></div>
+    <div class="row"><label id="nLabel">খেলোয়াড় · Players</label>
+      <div class="seg" data-key="n"><button data-v="2" class="on">২</button><button data-v="3">৩</button><button data-v="4">৪</button><button data-v="5">৫</button><button data-v="6">৬</button><button data-v="7">৭</button></div>
     </div>
-    <div class="row"><label>নিশানা গাইড · Aim guide</label>
-      <div class="seg" data-key="guide"><button data-v="long">লম্বা<small>Long · easy</small></button><button data-v="short" class="on">ছোট<small>Short</small></button><button data-v="off">নেই<small>Off · pro</small></button></div>
+    <div class="row"><label>জয়ের পয়েন্ট · Points to win</label>
+      <div class="seg" data-key="target"><button data-v="15">১৫<small>fast</small></button><button data-v="20" class="on">২০<small>classic</small></button></div>
     </div>
     <div class="row" id="diffRow"><label>বটের দক্ষতা · Bot skill</label>
       <div class="seg" data-key="difficulty"><button data-v="easy">সহজ</button><button data-v="normal" class="on">মাঝারি</button><button data-v="hard">কঠিন</button></div>
     </div>
+    <div class="row"><label>নিশানা গাইড · Aim guide</label>
+      <div class="seg" data-key="guide"><button data-v="long">লম্বা<small>Long · easy</small></button><button data-v="short" class="on">ছোট<small>Short</small></button><button data-v="off">নেই<small>Off · pro</small></button></div>
+    </div>
     <div class="row toggles">
-      <label class="tg"><input type="checkbox" id="optKhop" checked><span>খোপ নিয়ম<br><small>Khop rule at 5/10/15</small></span></label>
+      <label class="tg"><input type="checkbox" id="optKhop" checked><span>খোপ নিয়ম<br><small>Khop at 5/10/15</small></span></label>
+      <label class="tg"><input type="checkbox" id="optWear" checked><span>মার্বেল ক্ষয়<br><small>Wear &amp; shatter</small></span></label>
       <label class="tg"><input type="checkbox" id="optVoice" checked><span>ছড়া কণ্ঠ<br><small>Speak rhymes</small></span></label>
+      <label class="tg hidden" id="botFillTg"><input type="checkbox" id="optBotFill" checked><span>খালি আসনে বট<br><small>Fill empty seats</small></span></label>
+    </div>
+    <div class="row hidden" id="onlineRow">
+      <button id="bHost" class="play small">🏠 রুম খোলো · Create room</button>
+      <div class="joinrow"><input id="roomIn" class="textin" maxlength="6" placeholder="কোড · CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="bJoin" class="ghost">যোগ দাও · Join</button></div>
+      <div id="netStatus" class="netstatus"></div>
     </div>
     <button id="bPlay" class="play">খেলা শুরু ▶</button>
     <button id="bResume" class="ghost hidden">চালিয়ে যাও · Resume</button>
     <details class="rules"><summary>নিয়ম · How to play</summary>
       <ul>
-        <li>যেকোনো জায়গা থেকে পেছনে টেনে ছেড়ে দাও। <small>Drag back from anywhere and release to flick your marble.</small></li>
-        <li>প্রতিপক্ষের মার্বেলে লাগলে +১, ছড়া, আর আবার মারার সুযোগ! <small>Hit = +1, a rhyme, and you shoot again.</small></li>
-        <li>ফসকালে পালা বদল। <small>Miss and the turn passes.</small></li>
-        <li>৫, ১০, ১৫-তে পৌঁছালে আগে মাঝের খোপে মার্বেল ফেলতে হবে। <small>At 5/10/15, drop into the Khop (hole) to unlock more hits.</small></li>
-        <li>জোরে টানলে হাত কাঁপে — ঠিক সময়ে ছাড়ো! <small>The harder you pull, the more your aim wobbles — time your release.</small></li>
-        <li>মারার পর দুটো মার্বেল খুব কাছে থাকলে এক বিঘত দূরে সরানো হয়। <small>After a hit, marbles closer than a hand-span are moved apart — no free taps.</small></li>
-        <li>ঘাসে মার্বেল ধীরে চলে, ইটে ধাক্কা খায়। <small>Grass slows you down; bricks bounce you off.</small></li>
-        <li>প্রথমে ২০ পয়েন্ট — জয়! <small>First to 20 wins.</small></li>
+        <li>শুরুতে সবাই দাগ থেকে খোপের দিকে একবার ছোঁড়ে — যে সবচেয়ে কাছে, সে প্রথম খেলে। <small>Opening toss: everyone throws once from the line toward the Khop; closest plays first, then by closeness.</small></li>
+        <li>পেছনে টেনে ছেড়ে দাও। জোরে টানলে হাত কাঁপে — ঠিক সময়ে ছাড়ো! <small>Drag back and release. Harder pulls wobble more — time your release.</small></li>
+        <li>যেকোনো মার্বেলে লাগলে +১, ছড়া, আর আবার মারার সুযোগ। ফসকালে পরের জনের পালা। <small>Hit any other marble = +1, a rhyme and another shot. Miss = next player.</small></li>
+        <li>৫, ১০, ১৫-তে আগে মাঝের খোপে মার্বেল ফেলতে হবে। <small>At 5/10/15, drop into the Khop to unlock more hits.</small></li>
+        <li>জোরে ধাক্কায় মার্বেল ক্ষয় হয়, ফাটে — ০% হলে ভেঙে যায়: নতুন মার্বেলের জন্য −২ পয়েন্ট। <small>Hard hits wear and crack both marbles; at 0% it shatters: −2 points for a fresh one.</small></li>
+        <li>মারার পর খুব কাছে থাকলে মার্বেল এক বিঘত দূরে সরে যায়। <small>Marbles left too close after a hit are moved a hand-span apart.</small></li>
+        <li>প্রথমে ১৫ বা ২০ পয়েন্ট — জয়! <small>First to 15 or 20 wins.</small></li>
       </ul>
     </details>
   </div>
@@ -238,7 +280,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="crown">🏆</div>
     <div class="who" id="winWho"></div>
     <div id="winEn"></div>
-    <div class="line">বিশে বিশ — খেলা ফিনিশ!</div>
+    <div class="line" id="winLine"></div>
     <div class="stats" id="winStats"></div>
     <button id="bAgain" class="play">আবার খেলো · Play again</button>
     <button id="bToMenu" class="ghost">মেনু · Menu</button>
@@ -268,121 +310,102 @@ function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; 
 function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random()); }
 const hash3 = (x, y, z, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 13.37) * 43758.5453; return v - Math.floor(v); };
 const hexRGB = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14);
+const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 /* =====================================================================
    CONFIG & DATA
    ===================================================================== */
+const MAXP = 7;
 const CFG = {
-  R: 0.28,            // marble radius (world units)
-  holeR: 0.85,        // khop radius
-  holeDepth: 0.45,    // khop depth
-  arenaR: 13,         // playable radius (soft dirt berm)
-  g: 9.8,
-  decelMud: 2.0,      // rolling resistance on packed mud (u/s²)
-  decelGrass: 4.4,    // on grass patches
-  decelHole: 3.0,     // loose soil inside the khop
-  drag: 0.3,          // speed-proportional loss
-  rest: 0.92,         // glass-glass restitution
-  wallRest: 0.4, brickRest: 0.45,
-  stopSpeed: 0.06,
-  minShot: 0.8, maxShot: 14.5,
-  dt: 1 / 120,        // fixed physics step
-  winScore: 20, milestones: [5, 10, 15],
-  minGap: 3.5,        // "ek bighot": after a hit, marbles closer than this are moved apart
-  swayBase: 0.015,    // aim wobble (radians) at zero power …
-  swayPow: 0.26,      // … plus this × power² — hard shots shake more
-  texSpan: 68,        // world units covered by the ground texture
+  R: 0.28, holeR: 0.85, holeDepth: 0.45, arenaR: 13, g: 9.8,
+  decelMud: 2.0, decelGrass: 4.4, decelHole: 3.0, drag: 0.3,
+  rest: 0.92, wallRest: 0.4, brickRest: 0.45, stopSpeed: 0.06,
+  minShot: 0.8, maxShot: 14.5, dt: 1 / 120,
+  milestones: [5, 10, 15],
+  minGap: 3.5,          // "ek bighot": after a hit, marbles closer than this to the shooter are moved apart
+  swayBase: 0.015, swayPow: 0.26,   // aim wobble = base + pow × power²  (radians)
+  baseZ: 10.8,          // the দাগ (throw line) for the opening toss
+  handZ: 12.0,          // where waiting marbles sit, behind the line
+  breakPenalty: 2,
+  texSpan: 68,
 };
 
 const RHYMES = [
-  { bn: 'একে ইঁদুর!', en: 'Eke Indur!' },
-  { bn: 'দুয়ে দাঁত!', en: 'Duye Daat!' },
-  { bn: 'তিনে টেডি!', en: 'Tine Tedi!' },
-  { bn: 'চারে চার!', en: 'Chare Char!' },
-  { bn: 'পাঁচে পাঁচ - খোপে যা!', en: 'Pache Pach — Khope Ja!' },
-  { bn: 'ছয়ে ছয়!', en: 'Choye Choy!' },
-  { bn: 'সাতে সাত!', en: 'Sate Sat!' },
-  { bn: 'আটে আট!', en: 'Ate At!' },
-  { bn: 'নয়ে নয়!', en: 'Noye Noy!' },
-  { bn: 'দশে দশ - খোপে বস!', en: 'Doshe Dosh — Khope Bosh!' },
-  { bn: 'এগারোয় এগারো!', en: 'Egaroy Egaro!' },
-  { bn: 'বারোয় বারো!', en: 'Baroy Baro!' },
-  { bn: 'তেরোয় তেরো!', en: 'Teroy Tero!' },
-  { bn: 'চৌদ্দয় চৌদ্দ!', en: 'Chouddoy Chouddo!' },
-  { bn: 'পনেরোয় পনেরো - খোপে ফেরো!', en: 'Poneroy Ponero — Khope Fero!' },
-  { bn: 'ষোলোয় ষোলো!', en: 'Sholoy Sholo!' },
-  { bn: 'সতেরোয় সতেরো!', en: 'Soteroy Sotero!' },
-  { bn: 'আঠারোয় আঠারো!', en: 'Atharoy Atharo!' },
-  { bn: 'উনিশে উনিশ!', en: 'Unishe Unish!' },
-  { bn: 'বিশে বিশ - খেলা ফিনিশ!', en: 'Bishe Bish — Khela Finish!' },
+  { bn: 'একে ইঁদুর!', en: 'Eke Indur!' }, { bn: 'দুয়ে দাঁত!', en: 'Duye Daat!' }, { bn: 'তিনে টেডি!', en: 'Tine Tedi!' },
+  { bn: 'চারে চার!', en: 'Chare Char!' }, { bn: 'পাঁচে পাঁচ - খোপে যা!', en: 'Pache Pach — Khope Ja!' },
+  { bn: 'ছয়ে ছয়!', en: 'Choye Choy!' }, { bn: 'সাতে সাত!', en: 'Sate Sat!' }, { bn: 'আটে আট!', en: 'Ate At!' },
+  { bn: 'নয়ে নয়!', en: 'Noye Noy!' }, { bn: 'দশে দশ - খোপে বস!', en: 'Doshe Dosh — Khope Bosh!' },
+  { bn: 'এগারোয় এগারো!', en: 'Egaroy Egaro!' }, { bn: 'বারোয় বারো!', en: 'Baroy Baro!' }, { bn: 'তেরোয় তেরো!', en: 'Teroy Tero!' },
+  { bn: 'চৌদ্দয় চৌদ্দ!', en: 'Chouddoy Chouddo!' }, { bn: 'পনেরোয় পনেরো - খোপে ফেরো!', en: 'Poneroy Ponero — Khope Fero!' },
+  { bn: 'ষোলোয় ষোলো!', en: 'Sholoy Sholo!' }, { bn: 'সতেরোয় সতেরো!', en: 'Soteroy Sotero!' }, { bn: 'আঠারোয় আঠারো!', en: 'Atharoy Atharo!' },
+  { bn: 'উনিশে উনিশ!', en: 'Unishe Unish!' }, { bn: 'বিশে বিশ - খেলা ফিনিশ!', en: 'Bishe Bish — Khela Finish!' },
 ];
 
+/* 7 glass styles: Green, Red, Blue, Amber, Purple, Cyan, Pink */
 const STYLES = [
-  { tint: 0xdffcf1, atten: 0x1fae86, vanes: [0x1460ff, 0x0fd17d], ui: '#2fd39a', spark: [0.6, 1, 0.9] },
-  { tint: 0xfff1e4, atten: 0xd85a20, vanes: [0xff2222, 0xffaa00], ui: '#ff5a3c', spark: [1, 0.8, 0.5] },
+  { bn: 'সবুজ', tint: 0xdffcf1, atten: 0x1fae86, vanes: [0x1460ff, 0x0fd17d], ui: '#2fd39a', c: ['#1460ff', '#0fd17d'] },
+  { bn: 'লাল', tint: 0xfff1e4, atten: 0xd85a20, vanes: [0xff2222, 0xffaa00], ui: '#ff5a3c', c: ['#ff2222', '#ffaa00'] },
+  { bn: 'নীল', tint: 0xe6efff, atten: 0x2f62e0, vanes: [0x1b3cff, 0xdfe8ff], ui: '#4c8dff', c: ['#1b3cff', '#cfe0ff'] },
+  { bn: 'হলুদ', tint: 0xfff6dc, atten: 0xd9a21a, vanes: [0xffc400, 0xff6a00], ui: '#ffc23d', c: ['#ffc400', '#ff6a00'] },
+  { bn: 'বেগুনি', tint: 0xf3e8ff, atten: 0x8a3fd6, vanes: [0x9b30ff, 0xff4fd8], ui: '#b06cff', c: ['#9b30ff', '#ff4fd8'] },
+  { bn: 'আকাশি', tint: 0xe2fbff, atten: 0x1fb5c9, vanes: [0x00d5ff, 0x0058ff], ui: '#2fd6f0', c: ['#00d5ff', '#0058ff'] },
+  { bn: 'গোলাপি', tint: 0xffe9f2, atten: 0xe0508a, vanes: [0xff3d8b, 0xffd1e3], ui: '#ff6fa8', c: ['#ff3d8b', '#ffc0da'] },
 ];
+STYLES.forEach((s) => { s.spark = hexRGB(s.ui).map((v) => 0.4 + v * 0.6); });
+const ballStyle = (i) => `--c1:${STYLES[i].c[0]};--c2:${STYLES[i].c[1]};--pc:${STYLES[i].ui}`;
 
-/* Seeded world layout — identical on every client (important for online play) */
+/* Seeded world layout — identical on every client */
 const WORLD = (() => {
   const rng = mulberry32(20241);
-  const starts = [{ x: -5, z: 6.5 }, { x: -1, z: -7 }];
   const bricks = [], grass = [];
+  // keep the toss lane (দাগ → খোপ) and the throw line clear
+  const inLane = (x, z, pad) => Math.hypot(x, z - clamp(z, 0, CFG.baseZ)) < pad || (z > CFG.baseZ - 1.8 && Math.abs(x) < 8);
   let tries = 0;
-  while (bricks.length < 9 && tries++ < 800) {
+  while (bricks.length < 9 && tries++ < 1500) {
     const a = rng() * TAU, d = 2.6 + rng() * (CFG.arenaR - 3.8);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.2 + rng() * 0.17;
-    if (starts.some((s) => Math.hypot(s.x - x, s.z - z) < 2.4)) continue;
+    if (inLane(x, z, 1.6)) continue;
     if (bricks.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
-    { // keep the opening line between the two start spots clear
-      const a = starts[0], b = starts[1], abx = b.x - a.x, abz = b.z - a.z;
-      const t = clamp(((x - a.x) * abx + (z - a.z) * abz) / (abx * abx + abz * abz), 0, 1);
-      if (Math.hypot(a.x + abx * t - x, a.z + abz * t - z) < 1.4) continue;
-    }
     bricks.push({ x, z, r, rot: rng() * Math.PI, h: 0.1 + rng() * 0.1 });
   }
   tries = 0;
-  while (grass.length < 7 && tries++ < 800) {
+  while (grass.length < 7 && tries++ < 1500) {
     const a = rng() * TAU, d = 3 + rng() * (CFG.arenaR - 4.2);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.9 + rng() * 1.3;
+    if (inLane(x, z, r + 0.5)) continue;
     if (grass.some((g) => Math.hypot(g.x - x, g.z - z) < g.r + r + 0.5)) continue;
-    if (starts.some((s) => Math.hypot(s.x - x, s.z - z) < r + 0.6)) continue;
     grass.push({ x, z, r });
   }
-  return { starts, bricks, grass };
+  return { bricks, grass };
 })();
 
 /* =====================================================================
-   PHYSICS  (pure & deterministic: no trig, only + - * / sqrt)
-   A marble = { x, z, vx, vz, cap }   (cap = captured in the khop)
+   PHYSICS  (pure & deterministic: + − × ÷ √ only)
+   marble = { x, z, vx, vz, cap, out }   cap = in the khop, out = not on the field
    ===================================================================== */
 function bowlY(d) { if (d >= CFG.holeR) return 0; const k = d / CFG.holeR; return -CFG.holeDepth * (1 - k * k); }
-
 function frictionAt(x, z, d) {
   if (d < CFG.holeR) return CFG.decelHole;
   let f = CFG.decelMud;
   for (const g of WORLD.grass) {
     const dx = x - g.x, dz = z - g.z, e = dx * dx + dz * dz;
-    if (e < g.r * g.r) {
-      const t = 1 - Math.sqrt(e) / g.r;
-      f = Math.max(f, CFG.decelMud + (CFG.decelGrass - CFG.decelMud) * Math.min(1, t * 2.5));
-    }
+    if (e < g.r * g.r) { const t = 1 - Math.sqrt(e) / g.r; f = Math.max(f, CFG.decelMud + (CFG.decelGrass - CFG.decelMud) * Math.min(1, t * 2.5)); }
   }
   return f;
 }
-
 function physStep(ms, dt, ev) {
   const R = CFG.R, HR = CFG.holeR, HR2 = HR * HR, n = ms.length;
   for (let i = 0; i < n; i++) {
     const m = ms[i];
-    if (m.cap) continue;
+    if (m.cap || m.out) continue;
     let d = Math.sqrt(m.x * m.x + m.z * m.z);
-    // slope of the khop pulls the marble toward the centre (rolling sphere: 5/7 g sinθ)
     if (d < HR && d > 1e-5) {
       const slope = 2 * CFG.holeDepth * d / HR2;
       const a = (5 / 7) * CFG.g * slope / Math.sqrt(1 + slope * slope);
       m.vx -= a * (m.x / d) * dt; m.vz -= a * (m.z / d) * dt;
     }
-    // rolling friction + drag
     let sp = Math.sqrt(m.vx * m.vx + m.vz * m.vz);
     if (sp > 0) {
       const dec = (frictionAt(m.x, m.z, d) + CFG.drag * sp) * dt;
@@ -390,19 +413,16 @@ function physStep(ms, dt, ev) {
     }
     m.x += m.vx * dt; m.z += m.vz * dt;
     d = Math.sqrt(m.x * m.x + m.z * m.z);
-    // captured: not enough energy left to climb out of the pit
     if (d < HR * 0.75) {
       const h = -bowlY(d);
       if (sp * sp < (10 / 7) * CFG.g * h * 0.8) { m.cap = true; m.vx = 0; m.vz = 0; if (ev) ev.push({ t: 'hole', i }); continue; }
     }
-    // dirt berm around the arena
     const lim = CFG.arenaR - R;
     if (d > lim) {
       const nx = m.x / d, nz = m.z / d, vn = m.vx * nx + m.vz * nz;
       if (vn > 0) { m.vx -= (1 + CFG.wallRest) * vn * nx; m.vz -= (1 + CFG.wallRest) * vn * nz; if (ev) ev.push({ t: 'wall', i, s: vn, x: m.x, z: m.z }); }
       m.x = nx * lim; m.z = nz * lim;
     }
-    // brick fragments (static circles)
     const B = WORLD.bricks;
     for (let k = 0; k < B.length; k++) {
       const b = B[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
@@ -414,19 +434,19 @@ function physStep(ms, dt, ev) {
     }
     if (sp < CFG.stopSpeed && d >= HR) { m.vx = 0; m.vz = 0; }
   }
-  // marble–marble (equal mass, restitution)
   for (let i = 0; i < n; i++) {
-    const a = ms[i]; if (a.cap) continue;
+    const a = ms[i]; if (a.cap || a.out) continue;
     for (let j = i + 1; j < n; j++) {
-      const b = ms[j]; if (b.cap) continue;
+      const b = ms[j]; if (b.cap || b.out) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, md = 2 * R;
       if (d2 < md * md && d2 > 1e-12) {
         const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
         const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
         if (vn < 0) {
+          const si = Math.sqrt(a.vx * a.vx + a.vz * a.vz), sj = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
           const jimp = -(1 + CFG.rest) * vn / 2;
           a.vx -= jimp * nx; a.vz -= jimp * nz; b.vx += jimp * nx; b.vz += jimp * nz;
-          if (ev) ev.push({ t: 'hit', i, j, s: -vn, x: a.x + nx * R, z: a.z + nz * R });
+          if (ev) ev.push({ t: 'hit', i, j, s: -vn, si, sj, x: a.x + nx * R, z: a.z + nz * R });
         }
         const pen = (md - d) / 2;
         a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
@@ -434,11 +454,10 @@ function physStep(ms, dt, ev) {
     }
   }
 }
-
-const cloneMs = (ms) => ms.map((m) => ({ x: m.x, z: m.z, vx: m.vx, vz: m.vz, cap: m.cap }));
+const cloneMs = (ms) => ms.map((m) => ({ x: m.x, z: m.z, vx: m.vx, vz: m.vz, cap: m.cap, out: m.out }));
 function isRest(ms) {
   const HR2 = CFG.holeR * CFG.holeR;
-  for (const m of ms) { if (m.cap) continue; if (m.vx !== 0 || m.vz !== 0) return false; if (m.x * m.x + m.z * m.z < HR2) return false; }
+  for (const m of ms) { if (m.cap || m.out) continue; if (m.vx !== 0 || m.vz !== 0) return false; if (m.x * m.x + m.z * m.z < HR2) return false; }
   return true;
 }
 function simulateShot(ms0, shooter, vx, vz, maxSteps = 1100) {
@@ -448,7 +467,6 @@ function simulateShot(ms0, shooter, vx, vz, maxSteps = 1100) {
   return { ms, ev };
 }
 const shotSpeed = (p) => CFG.minShot + (CFG.maxShot - CFG.minShot) * Math.pow(clamp(p, 0, 1), 1.25);
-
 function computePreview(ms0, shooter, vx, vz, maxLen) {
   const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz;
   const ev = [], pts = [];
@@ -459,24 +477,28 @@ function computePreview(ms0, shooter, vx, vz, maxLen) {
     len += dl; acc += dl; px = m.x; pz = m.z;
     if (acc >= 0.3) { acc = 0; pts.push(m.x, m.z); }
     const h = ev.find((e) => e.t === 'hit' && (e.i === shooter || e.j === shooter));
-    if (h) { const o = h.i === shooter ? h.j : h.i; contact = { x: m.x, z: m.z, ox: ms[o].x, oz: ms[o].z, ovx: ms[o].vx, ovz: ms[o].vz }; break; }
+    if (h) { const o = h.i === shooter ? h.j : h.i; contact = { x: m.x, z: m.z, o, ox: ms[o].x, oz: ms[o].z, ovx: ms[o].vx, ovz: ms[o].vz }; break; }
     if (m.cap) break;
     if (len > maxLen || isRest(ms)) break;
   }
   return { pts, contact };
 }
+/* durability loss from a marble–marble impact (relative normal speed) */
+function impactDamage(s) {
+  if (s < 0.8) return 0;
+  if (s < 6) return 5 + (s - 0.8) / 5.2 * 10;          // light / medium: 5–15 %
+  if (s < 10) return 15 + (s - 6) / 4 * 15;            // firm: 15–30 %
+  return Math.min(50, 30 + (s - 10) / 4 * 20);         // full power: 30–50 %
+}
+const STRUCK_FACTOR = 1.15;   // the slower (struck) marble takes a bit more
 
 /* =====================================================================
    RENDERER / SCENE
    ===================================================================== */
 const canvas = $('c');
 let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-} catch (e) {
-  document.body.insertAdjacentHTML('beforeend', '<div id="err">WebGL চালু নেই · WebGL is not available on this device/browser.</div>');
-  throw e;
-}
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { document.body.insertAdjacentHTML('beforeend', '<div id="err">WebGL চালু নেই · WebGL is not available on this device/browser.</div>'); throw e; }
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.6 : 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -484,19 +506,16 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
-
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xe6cc9c, 30, 95);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 700);
 const SUN_DIR = new THREE.Vector3(-0.55, 0.62, -0.56).normalize();
 
-/* ---------- sky (also baked into a PMREM env map for glass reflections) ---------- */
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {
     cTop: { value: new THREE.Color(0x5d93cf) }, cMid: { value: new THREE.Color(0xbcd4df) },
-    cHor: { value: new THREE.Color(0xf6d59e) }, cGround: { value: new THREE.Color(0x6a5034) },
-    sunDir: { value: SUN_DIR },
+    cHor: { value: new THREE.Color(0xf6d59e) }, cGround: { value: new THREE.Color(0x6a5034) }, sunDir: { value: SUN_DIR },
   },
   vertexShader: /* glsl */`varying vec3 vDir;
     void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
@@ -523,8 +542,6 @@ scene.add(sky);
   scene.environment = pmrem.fromScene(envScene, 0.02).texture;
   pmrem.dispose();
 }
-
-/* ---------- lights ---------- */
 scene.add(new THREE.HemisphereLight(0xffe6c0, 0x4a3420, 0.7));
 const sun = new THREE.DirectionalLight(0xffd6a0, 2.5);
 sun.castShadow = true;
@@ -532,10 +549,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 90;
 let shadowSize = 0;
-function setShadowSize(s) {
-  if (s === shadowSize) return; shadowSize = s;
-  const c = sun.shadow.camera; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.updateProjectionMatrix();
-}
+function setShadowSize(s) { if (s === shadowSize) return; shadowSize = s; const c = sun.shadow.camera; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.updateProjectionMatrix(); }
 setShadowSize(10);
 scene.add(sun, sun.target);
 const flash = new THREE.PointLight(0xfff0c8, 0, 5, 2);
@@ -545,15 +559,14 @@ scene.add(flash);
 function heightAt(x, z) {
   const d = Math.sqrt(x * x + z * z);
   if (d < CFG.holeR) return bowlY(d);
-  let y = 0.045 * Math.exp(-Math.pow((d - CFG.holeR - 0.16) / 0.13, 2));      // loose-soil lip around the khop
-  const rd = d - (CFG.arenaR + 0.5); y += 0.32 * Math.exp(-rd * rd / 0.35);   // berm
+  let y = 0.045 * Math.exp(-Math.pow((d - CFG.holeR - 0.16) / 0.13, 2));
+  const rd = d - (CFG.arenaR + 0.5); y += 0.32 * Math.exp(-rd * rd / 0.35);
   if (d > CFG.arenaR + 1.2) {
     const k = clamp((d - CFG.arenaR - 1.2) / 6, 0, 1);
     y += k * (0.35 * Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17) + 0.2 * Math.sin(x * 0.5 + z * 0.4));
   }
   return y;
 }
-
 function makeGroundTexture() {
   const W = 2048, S = CFG.texSpan, u = W / S, C = W / 2;
   const cv = document.createElement('canvas'); cv.width = cv.height = W;
@@ -566,7 +579,6 @@ function makeGroundTexture() {
     g.globalAlpha = 0.04 + Math.random() * 0.08; g.fillStyle = mud[i % mud.length];
     g.beginPath(); g.ellipse(x, y, r, r * (0.4 + Math.random() * 0.6), Math.random() * 3, 0, TAU); g.fill();
   }
-  // outer grassy village ground
   g.globalAlpha = 1;
   const og = g.createRadialGradient(C, C, (CFG.arenaR + 0.6) * u, C, C, (S / 2) * u * 0.92);
   og.addColorStop(0, 'rgba(88,92,44,0)'); og.addColorStop(0.08, 'rgba(88,96,44,0.55)'); og.addColorStop(1, 'rgba(92,98,50,1)');
@@ -578,7 +590,6 @@ function makeGroundTexture() {
     g.strokeStyle = ['#4f6b25', '#6d7f30', '#8b8a45', '#3f5a20'][i % 4]; g.lineWidth = 1 + Math.random();
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 6, y - 3 - Math.random() * 6); g.stroke();
   }
-  // grass patches inside the arena (match physics)
   for (const p of WORLD.grass) {
     g.globalAlpha = 1;
     const gr = g.createRadialGradient(P(p.x), P(p.z), 0, P(p.x), P(p.z), p.r * u * 1.15);
@@ -591,14 +602,12 @@ function makeGroundTexture() {
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 5, y - 4 - Math.random() * 5); g.stroke();
     }
   }
-  // pebbles
   for (let i = 0; i < 2600; i++) {
     const x = Math.random() * W, y = Math.random() * W, r = 0.8 + Math.random() * 2.6;
     g.globalAlpha = 0.6; g.fillStyle = ['#3e2a19', '#b39572', '#8d7458', '#d1b48c'][i % 4];
     g.beginPath(); g.ellipse(x, y, r, r * 0.7, Math.random() * 3, 0, TAU); g.fill();
     g.globalAlpha = 0.35; g.fillStyle = '#f2dfbf'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, TAU); g.fill();
   }
-  // dry cracks
   g.lineCap = 'round';
   for (let i = 0; i < 60; i++) {
     let x = C + (Math.random() - 0.5) * 30 * u, y = C + (Math.random() - 0.5) * 30 * u, a = Math.random() * TAU;
@@ -607,13 +616,19 @@ function makeGroundTexture() {
     for (let k = 0; k < 14; k++) { a += (Math.random() - 0.5) * 1.1; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
     g.stroke();
   }
-  // bare footprints near the throw spots (nostalgia!)
-  for (const s of WORLD.starts) for (let k = 0; k < 4; k++) {
-    const x = P(s.x + (Math.random() - 0.5) * 3), y = P(s.z + (s.z > 0 ? 1 : -1) * (1 + Math.random() * 1.5));
-    g.globalAlpha = 0.18; g.fillStyle = '#3d2614';
-    g.beginPath(); g.ellipse(x, y, 4.5, 9, Math.random() - 0.5, 0, TAU); g.fill();
+  // the দাগ: a stick-scratched double groove + trampled soil + bare footprints behind it
+  const bz = P(CFG.baseZ), bx0 = P(-6.8), bx1 = P(6.8);
+  g.globalAlpha = 0.25; g.fillStyle = '#9a7450'; g.fillRect(bx0, bz - 6, bx1 - bx0, 70);
+  for (const off of [-3.5, 3.5]) {
+    g.globalAlpha = 0.65; g.strokeStyle = '#2e1c0e'; g.lineWidth = 3.4; g.beginPath();
+    for (let k = 0; k <= 70; k++) { const x = bx0 + (bx1 - bx0) * k / 70, y = bz + off + Math.sin(k * 1.3) * 1.1 + (Math.random() - 0.5) * 1.4; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
   }
-  // khop: dug-out dark soil + scattered lighter soil
+  g.globalAlpha = 0.4; g.strokeStyle = '#d6b48a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(bx0, bz); g.lineTo(bx1, bz); g.stroke();
+  for (let k = 0; k < 14; k++) {
+    const x = P((Math.random() - 0.5) * 9), y = P(CFG.baseZ + 0.8 + Math.random() * 1.8);
+    g.globalAlpha = 0.18; g.fillStyle = '#3d2614'; g.beginPath(); g.ellipse(x, y, 4.5, 9, Math.random() - 0.5, 0, TAU); g.fill();
+  }
   g.globalAlpha = 1;
   const hg = g.createRadialGradient(C, C, 0, C, C, CFG.holeR * u * 1.3);
   hg.addColorStop(0, '#1a1009'); hg.addColorStop(0.55, '#2c1c10'); hg.addColorStop(0.8, 'rgba(70,46,26,.85)'); hg.addColorStop(1, 'rgba(70,46,26,0)');
@@ -623,7 +638,6 @@ function makeGroundTexture() {
     g.globalAlpha = 0.5; g.fillStyle = ['#a8845c', '#8a6a48', '#c09a6c'][i % 3];
     g.beginPath(); g.arc(C + Math.cos(a) * rr, C + Math.sin(a) * rr, 1 + Math.random() * 2.2, 0, TAU); g.fill();
   }
-  // stick-scratched boundary circle
   g.globalAlpha = 0.55; g.strokeStyle = '#3a2413'; g.lineWidth = 3;
   g.beginPath();
   for (let k = 0; k <= 200; k++) {
@@ -631,21 +645,18 @@ function makeGroundTexture() {
     const x = C + Math.cos(a) * rr, y = C + Math.sin(a) * rr; k ? g.lineTo(x, y) : g.moveTo(x, y);
   }
   g.stroke();
-  // uniform rim so clamped edges look seamless
   g.globalAlpha = 1;
   const rim = g.createRadialGradient(C, C, (S / 2) * u * 0.8, C, C, (S / 2) * u);
   rim.addColorStop(0, 'rgba(92,98,50,0)'); rim.addColorStop(1, 'rgba(92,98,50,1)');
   g.fillStyle = rim; g.fillRect(0, 0, W, W);
   g.fillStyle = '#5c6232';
   g.beginPath(); g.rect(0, 0, W, W); g.arc(C, C, (S / 2) * u * 0.999, 0, TAU, true); g.fill();
-
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   return tex;
 }
-
 function makeDetailTexture() {
   const W = 512, cv = document.createElement('canvas'); cv.width = cv.height = W;
   const g = cv.getContext('2d');
@@ -663,7 +674,6 @@ function makeDetailTexture() {
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-
 function buildGround() {
   const HR = CFG.holeR, rings = [];
   for (let i = 0; i <= 12; i++) rings.push(HR * i / 12);
@@ -691,12 +701,10 @@ function buildGround() {
   mesh.receiveShadow = true;
   scene.add(mesh);
 }
-
 function buildGrass() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.32, 0.5, 0.06, 0.32, 0.5, 0.06, 0, 1, 0.2], 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-  // both windings with up-facing normals → blades lit the same from either side (no black back-faces)
   geo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3]);
   const mat = new THREE.MeshLambertMaterial();
   const inside = WORLD.grass.reduce((s, p) => s + Math.round(p.r * p.r * 110), 0);
@@ -715,20 +723,13 @@ function buildGrass() {
   };
   for (const p of WORLD.grass) {
     const c = Math.round(p.r * p.r * 110);
-    for (let k = 0; k < c; k++) {
-      const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * p.r;
-      put(p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr, 0.05 + Math.random() * 0.1, 0.03 + Math.random() * 0.02);
-    }
+    for (let k = 0; k < c; k++) { const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * p.r; put(p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr, 0.05 + Math.random() * 0.1, 0.03 + Math.random() * 0.02); }
   }
-  while (n < N) {
-    const a = Math.random() * TAU, rr = CFG.arenaR + 1.0 + Math.pow(Math.random(), 1.4) * 30;
-    put(Math.cos(a) * rr, Math.sin(a) * rr, 0.14 + Math.random() * 0.36, 0.04 + Math.random() * 0.03);
-  }
+  while (n < N) { const a = Math.random() * TAU, rr = CFG.arenaR + 1.0 + Math.pow(Math.random(), 1.4) * 30; put(Math.cos(a) * rr, Math.sin(a) * rr, 0.14 + Math.random() * 0.36, 0.04 + Math.random() * 0.03); }
   mesh.instanceMatrix.needsUpdate = true;
   mesh.receiveShadow = true;
   scene.add(mesh);
 }
-
 function brickGeo(sx, sy, sz, seed) {
   const geo = new THREE.BoxGeometry(sx, sy, sz, 2, 1, 2), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -740,8 +741,7 @@ function brickGeo(sx, sy, sz, seed) {
 }
 const BRICK_COLS = [0xa8452b, 0xb65634, 0x94391f, 0xc0653d, 0x9c4a2c];
 function addBrick(x, z, sx, sy, sz, rot, seed, tilt = 0) {
-  const m = new THREE.Mesh(brickGeo(sx, sy, sz, seed),
-    new THREE.MeshStandardMaterial({ color: BRICK_COLS[seed % BRICK_COLS.length], roughness: 0.92, flatShading: true }));
+  const m = new THREE.Mesh(brickGeo(sx, sy, sz, seed), new THREE.MeshStandardMaterial({ color: BRICK_COLS[seed % BRICK_COLS.length], roughness: 0.92, flatShading: true }));
   m.position.set(x, heightAt(x, z) + sy * 0.3, z);
   m.rotation.set(tilt, rot, tilt * 0.7);
   m.castShadow = true; m.receiveShadow = true;
@@ -755,12 +755,10 @@ function buildBricks() {
     addBrick(Math.cos(a) * d, Math.sin(a) * d, s * 1.9, 0.1 + rng() * 0.15, s * 1.2, rng() * 3, i + 20, (rng() - 0.5) * 0.4);
   }
 }
-
 function buildProps() {
   const rng = mulberry32(777);
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true, ...o });
   const shadow = (o) => o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
-  // mud huts with thatched roofs
   const hut = (x, z, rot, s) => {
     const g = new THREE.Group();
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.4, 4.8), mat(0x8a6a4a)); plinth.position.y = 0.2;
@@ -769,7 +767,6 @@ function buildProps() {
     const door = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.8), mat(0x3a2414)); door.position.set(0.8, 1.3, 2.11);
     const win = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.6), mat(0x2a1a0e)); win.position.set(-1.6, 1.8, 2.11);
     g.add(plinth, wall, roof, door, win);
-    // clay pots (kolshi)
     for (let k = 0; k < 3; k++) {
       const pot = new THREE.Group();
       const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), mat(0xb5562c, { roughness: 0.7 })); body.position.y = 0.36;
@@ -780,7 +777,6 @@ function buildProps() {
     shadow(g); scene.add(g);
   };
   hut(-23, -21, 0.75, 1); hut(27, -12, -1.0, 0.85);
-  // round trees (mango / jackfruit)
   const tree = (x, z, s) => {
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 3.4 * s, 7), mat(0x5b3b22)); trunk.position.y = 1.7 * s;
@@ -792,7 +788,6 @@ function buildProps() {
     }
     g.position.set(x, heightAt(x, z), z); shadow(g); scene.add(g);
   };
-  // coconut palms
   const palm = (x, z, s) => {
     const g = new THREE.Group(), lean = rng() * TAU, lx = Math.cos(lean), lz = Math.sin(lean);
     let px = 0, py = 0, pz = 0;
@@ -807,8 +802,7 @@ function buildProps() {
       const fr = new THREE.Mesh(new THREE.ConeGeometry(0.5 * s, 3.2 * s, 3), mat(k % 2 ? 0x4f7f2a : 0x5f9132));
       fr.scale.set(1, 1, 0.15);
       fr.position.set(px + Math.cos(a) * 1.3 * s, py + 0.2 * s, pz + Math.sin(a) * 1.3 * s);
-      fr.rotation.set(0, -a, Math.PI / 2 + 0.45);
-      fr.rotateY(Math.PI / 2);
+      fr.rotation.set(0, -a, Math.PI / 2 + 0.45); fr.rotateY(Math.PI / 2);
       g.add(fr);
     }
     g.position.set(x, heightAt(x, z), z); shadow(g); scene.add(g);
@@ -818,19 +812,14 @@ function buildProps() {
     if (Math.hypot(x + 23, z + 21) < 7 || Math.hypot(x - 27, z + 12) < 7) continue;
     (i % 3 === 0 ? palm : tree)(x, z, 0.9 + rng() * 0.6);
   }
-  // haystack (kher-er gada)
   const hay = new THREE.Group();
   const hb = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 1.8, 12), mat(0xd8b35a)); hb.position.y = 0.9;
   const ht = new THREE.Mesh(new THREE.ConeGeometry(2.0, 2.6, 12), mat(0xcfa84e)); ht.position.y = 3.1;
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), mat(0x5b3b22)); pole.position.y = 4.8;
   hay.add(hb, ht, pole); hay.position.set(19, 0, -24); shadow(hay); scene.add(hay);
-  // bamboo fence
   const fence = new THREE.Group(), bam = mat(0xbfa56c);
   const a0 = 2.2, a1 = 3.1, fr = 19.5;
-  for (let a = a0; a <= a1; a += 0.06) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6), bam);
-    p.position.set(Math.cos(a) * fr, 0.65, Math.sin(a) * fr); fence.add(p);
-  }
+  for (let a = a0; a <= a1; a += 0.06) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6), bam); p.position.set(Math.cos(a) * fr, 0.65, Math.sin(a) * fr); fence.add(p); }
   for (const h of [0.45, 1.0]) for (let a = a0; a < a1; a += 0.12) {
     const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, fr * 0.125, 5), bam);
     const am = a + 0.06; r1.position.set(Math.cos(am) * fr, h, Math.sin(am) * fr);
@@ -838,14 +827,18 @@ function buildProps() {
     fence.add(r1);
   }
   shadow(fence); scene.add(fence);
+  // twigs marking both ends of the throw line
+  for (const sx of [-7.0, 7.0]) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.9, 6), mat(0x6b4a2a));
+    st.position.set(sx, heightAt(sx, CFG.baseZ) + 0.38, CFG.baseZ); st.rotation.z = sx > 0 ? -0.25 : 0.25;
+    const lay = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 5), mat(0x7a5634));
+    lay.position.set(sx * 0.93, heightAt(sx * 0.93, CFG.baseZ) + 0.04, CFG.baseZ + 0.15); lay.rotation.set(Math.PI / 2, 0, 0.6);
+    st.castShadow = lay.castShadow = true; scene.add(st, lay);
+  }
 }
+buildGround(); buildGrass(); buildBricks(); buildProps();
 
-buildGround();
-buildGrass();
-buildBricks();
-buildProps();
-
-/* ---------- marbles: glass with cat's-eye ribbon swirls ---------- */
+/* ---------- marbles: glass with cat's-eye vanes + crack shell ---------- */
 function vaneGeometry(base, twist) {
   const geo = new THREE.PlaneGeometry(1, 1, 6, 36), p = geo.attributes.position, Rin = CFG.R * 0.8;
   for (let i = 0; i < p.count; i++) {
@@ -863,9 +856,52 @@ const radialTex = (() => {
   const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(cv); return t;
+  return new THREE.CanvasTexture(cv);
 })();
-function makeMarble(st) {
+/* procedural glass fracture textures (equirectangular, for the crack shell) */
+function makeCrackTexture(level, seed) {
+  const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), rng = mulberry32(seed);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const impacts = level === 1 ? 3 : 6;
+  for (let im = 0; im < impacts; im++) {
+    const ix = rng() * W, iy = H * (0.28 + rng() * 0.44);
+    const queue = [];
+    const rays = level === 1 ? 5 + ((rng() * 3) | 0) : 7 + ((rng() * 5) | 0);
+    for (let r = 0; r < rays; r++) queue.push([ix, iy, rng() * TAU, (level === 1 ? 150 : 210) * (0.5 + rng()), level === 1 ? 2.6 : 2.8, 0]);
+    while (queue.length) {
+      const [x0, y0, a0, len, w, depth] = queue.shift();
+      let x = x0, y = y0, a = a0;
+      const steps = 6 + ((rng() * 8) | 0);
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < steps; k++) {
+        a += (rng() - 0.5) * 0.9;
+        const l = (len / steps) * (0.6 + rng() * 0.8);
+        x += Math.cos(a) * l; y += Math.sin(a) * l * 0.55;
+        g.lineTo(x, y);
+        if (depth < 2 && rng() < 0.22) queue.push([x, y, a + (rng() - 0.5) * 1.8, len * 0.5, w * 0.65, depth + 1]);
+      }
+      g.shadowColor = 'rgba(190,225,255,0.95)'; g.shadowBlur = 7;
+      g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = w; g.stroke();
+      g.shadowBlur = 0; g.strokeStyle = 'rgba(40,40,50,0.35)'; g.lineWidth = w * 0.35; g.stroke();
+    }
+    if (level === 2) for (let c = 1; c <= 2; c++) {
+      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.4;
+      const st = rng() * TAU;
+      g.beginPath(); g.ellipse(ix, iy, 22 * c + rng() * 10, (22 * c) * 0.55, 0, st, st + 1.2 + rng() * 2); g.stroke();
+    }
+    // chip at the impact point
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.strokeStyle = 'rgba(30,30,40,0.5)'; g.lineWidth = 1.2;
+    g.beginPath();
+    const pts = 6, cr = level === 1 ? 7 : 12;
+    for (let k = 0; k < pts; k++) { const a = (k / pts) * TAU, rr = cr * (0.5 + rng() * 0.8); k ? g.lineTo(ix + Math.cos(a) * rr, iy + Math.sin(a) * rr * 0.6) : g.moveTo(ix + Math.cos(a) * rr, iy + Math.sin(a) * rr * 0.6); }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const CRACK_TEX = [makeCrackTexture(1, 11), makeCrackTexture(2, 23)];
+function makeMarble(st, k) {
   const outer = new THREE.Group(), spin = new THREE.Group();
   outer.add(spin);
   const glass = new THREE.MeshPhysicalMaterial({
@@ -876,26 +912,35 @@ function makeMarble(st) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(CFG.R, 48, 32), glass);
   ball.castShadow = true;
   spin.add(ball);
-  for (let k = 0; k < 4; k++) {
-    const c = st.vanes[k % 2];
+  for (let v = 0; v < 4; v++) {
+    const c = st.vanes[v % 2];
     const vm = new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.05, emissive: c, emissiveIntensity: 0.2, side: THREE.DoubleSide });
-    spin.add(new THREE.Mesh(vaneGeometry((k * TAU) / 4, 1.8), vm));
+    spin.add(new THREE.Mesh(vaneGeometry((v * TAU) / 4 + k * 0.4, 1.8 + (k % 3) * 0.25), vm));
   }
+  const crack = new THREE.Mesh(new THREE.SphereGeometry(CFG.R * 1.006, 48, 32),
+    new THREE.MeshBasicMaterial({ map: CRACK_TEX[0], transparent: true, depthWrite: false, opacity: 0.95 }));
+  crack.rotation.set(k * 1.7, k * 2.3, k * 0.9);
+  crack.visible = false;
+  spin.add(crack);
   spin.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
   scene.add(outer);
-  // little glass caustic on the ground
   const caustic = new THREE.Mesh(new THREE.PlaneGeometry(CFG.R * 2.3, CFG.R * 2.3),
     new THREE.MeshBasicMaterial({ map: radialTex, color: st.atten, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   caustic.rotation.x = -Math.PI / 2;
   scene.add(caustic);
-  return { outer, spin, caustic };
+  return { outer, spin, glass, crack, caustic };
 }
 const marbleMeshes = STYLES.map(makeMarble);
 
-/* ---------- decals: active ring, khop ring, aim dots, ghost ---------- */
+/* ---------- decals ---------- */
 const decalMat = (c, o = 0.8) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.DoubleSide });
-const activeRing = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.35, CFG.R * 1.62, 48), decalMat(0xffffff));
+const activeRing = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.35, CFG.R * 1.55, 48), decalMat(0xffffff, 0.75));
 activeRing.rotation.x = -Math.PI / 2; scene.add(activeRing);
+const hpBack = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.7, CFG.R * 1.92, 48), decalMat(0x000000, 0.35));
+hpBack.rotation.x = -Math.PI / 2; scene.add(hpBack);
+const hpArc = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.7, CFG.R * 1.92, 48), decalMat(0x2ecc71, 0.9));
+hpArc.rotation.x = -Math.PI / 2; scene.add(hpArc);
+let hpArcKey = '';
 const holeRing = new THREE.Mesh(new THREE.RingGeometry(CFG.holeR * 1.05, CFG.holeR * 1.22, 64), decalMat(0xffd166, 0));
 holeRing.rotation.x = -Math.PI / 2; holeRing.position.y = 0.06; scene.add(holeRing);
 const DOTS = 64;
@@ -961,7 +1006,7 @@ class Particles {
   }
 }
 const dust = new Particles(900, false);
-const sparks = new Particles(400, true);
+const sparks = new Particles(500, true);
 const MUD = [0.6, 0.46, 0.32];
 function dustBurst(x, z, n, spd = 1) {
   const y = heightAt(x, z) + 0.05;
@@ -973,11 +1018,9 @@ function dustBurst(x, z, n, spd = 1) {
 }
 function sparkBurst(x, y, z, n, power, tint) {
   for (let k = 0; k < n; k++) {
-    const a = Math.random() * TAU, e = Math.random() * 1.2, s = (1.5 + Math.random() * 3) * power;
-    const w = Math.random() < 0.5;
+    const a = Math.random() * TAU, e = Math.random() * 1.2, s = (1.5 + Math.random() * 3) * power, w = Math.random() < 0.5;
     sparks.emit(x, y, z, Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 0.5, Math.sin(a) * Math.cos(e) * s,
-      0.2 + Math.random() * 0.35, 0.06 + Math.random() * 0.09,
-      w ? 1 : tint[0], w ? 0.95 : tint[1], w ? 0.8 : tint[2], 1, 7, 0, 2);
+      0.2 + Math.random() * 0.35, 0.06 + Math.random() * 0.09, w ? 1 : tint[0], w ? 0.95 : tint[1], w ? 0.8 : tint[2], 1, 7, 0, 2);
   }
 }
 const CONFETTI = ['#ff4d4d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff', '#ff9f1c'].map(hexRGB);
@@ -987,6 +1030,53 @@ function confetti(x, z) {
     dust.emit(x, 0.4, z, Math.cos(a) * s, 4 + Math.random() * 5, Math.sin(a) * s, 1.6 + Math.random() * 1.2, 0.1 + Math.random() * 0.09, c[0], c[1], c[2], 1, 6, 0, 0.8);
   }
 }
+
+/* ---------- 3D glass shards for the shatter explosion ---------- */
+class Shards {
+  constructor(max) {
+    this.max = max; this.cursor = 0;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.15, roughness: 0.04, transparent: true, opacity: 0.78, envMapIntensity: 2.4 });
+    this.mesh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), mat, max);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false; this.mesh.castShadow = true;
+    this.items = range(max).map(() => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), ax: new THREE.Vector3(1, 0, 0), w: 0, s: 0 }));
+    this.m4 = new THREE.Matrix4(); this.dq = new THREE.Quaternion(); this.sc = new THREE.Vector3(); this.c = new THREE.Color();
+    for (let i = 0; i < max; i++) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); this.mesh.setColorAt(i, this.c.set(0xffffff)); }
+    scene.add(this.mesh);
+  }
+  burst(x, y, z, n, colors, power = 1) {
+    for (let k = 0; k < n; k++) {
+      const it = this.items[this.cursor]; const i = this.cursor; this.cursor = (this.cursor + 1) % this.max;
+      const a = Math.random() * TAU, e = Math.random() * 1.3, s = (1.5 + Math.random() * 4.5) * power;
+      it.p.set(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2, z + (Math.random() - 0.5) * 0.2);
+      it.v.set(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 1.5 + Math.random() * 2.5, Math.sin(a) * Math.cos(e) * s);
+      it.q.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6));
+      it.ax.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      it.w = 6 + Math.random() * 18; it.s = 0.025 + Math.random() * 0.07; it.life = 2.2 + Math.random() * 1.2;
+      this.mesh.setColorAt(i, this.c.set(colors[k % colors.length]));
+    }
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+  update(dt) {
+    let any = false;
+    for (let i = 0; i < this.max; i++) {
+      const it = this.items[i];
+      if (it.life <= 0) continue;
+      any = true;
+      it.life -= dt;
+      if (it.life <= 0) { this.mesh.setMatrixAt(i, this.m4.makeScale(0, 0, 0)); continue; }
+      it.v.y -= 12 * dt;
+      it.p.addScaledVector(it.v, dt);
+      const gy = heightAt(it.p.x, it.p.z) + it.s * 0.4;
+      if (it.p.y < gy) { it.p.y = gy; it.v.y *= -0.3; it.v.x *= 0.55; it.v.z *= 0.55; it.w *= 0.6; }
+      this.dq.setFromAxisAngle(it.ax, it.w * dt); it.q.premultiply(this.dq);
+      const s = it.s * Math.min(1, it.life / 0.6);
+      this.mesh.setMatrixAt(i, this.m4.compose(it.p, it.q, this.sc.set(s, s * 1.6, s * 0.5)));
+    }
+    if (any) this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+const shards = new Shards(240);
 
 /* =====================================================================
    AUDIO (procedural Web Audio — no files)
@@ -1004,7 +1094,6 @@ const sfx = {
     const N = c.sampleRate * 2, nb = c.createBuffer(1, N, c.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < N; i++) nd[i] = Math.random() * 2 - 1;
     this.noise = nb;
-    // continuous gritty rolling noise, gain driven by marble speed
     const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
     const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 400; bp.Q.value = 0.9;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
@@ -1027,12 +1116,26 @@ const sfx = {
     g.gain.setValueAtTime(Math.max(vol, 0.0002), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     s.connect(f); f.connect(g); g.connect(this.out); s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + 0.05);
   },
-  // sharp glass "clink / tong": inharmonic sine partials + bright transient
   clink(s) {
     if (!this.ok()) return; const t = this.ctx.currentTime, v = clamp(s / 6, 0.06, 1), b = 2300 + Math.random() * 900;
     [[1, 0.25, 0.5], [2.41, 0.14, 0.32], [3.93, 0.09, 0.22], [5.86, 0.05, 0.14]].forEach(([m, d, a]) => this.osc('sine', b * m, b * m * 0.995, t, d * (0.6 + v * 0.6), a * v));
     this.nz('highpass', 5000, 0.7, t, 0.015, 0.35 * v);
     if (v > 0.4) this.osc('sine', b * 0.5, b * 0.5, t + 0.004, 0.12, 0.08 * v);
+  },
+  crack(dmg) {   // a dry glass "tick" when a marble cracks
+    if (!this.ok()) return; const t = this.ctx.currentTime + 0.03, v = clamp(dmg / 40, 0.2, 1);
+    this.nz('bandpass', 3800, 3, t, 0.04, 0.35 * v); this.nz('highpass', 6000, 1, t + 0.02, 0.03, 0.25 * v);
+    this.osc('sine', 1800, 1500, t, 0.05, 0.1 * v);
+  },
+  shatter() {    // loud breaking glass: noise burst + low thud + a shower of high tinkles
+    if (!this.ok()) return; const t = this.ctx.currentTime;
+    this.nz('highpass', 2200, 0.7, t, 0.5, 0.95); this.nz('bandpass', 5200, 1.5, t, 0.3, 0.6);
+    this.osc('sine', 170, 55, t, 0.32, 0.75); this.nz('lowpass', 600, 1, t, 0.12, 0.5);
+    for (let k = 0; k < 36; k++) {
+      const d = Math.pow(Math.random(), 1.8) * 0.95, f = 2400 + Math.random() * 6500;
+      this.osc('sine', f, f * 0.985, t + 0.02 + d, 0.05 + Math.random() * 0.12, 0.05 + Math.random() * 0.12);
+      if (Math.random() < 0.5) this.nz('bandpass', f, 4, t + 0.02 + d, 0.03, 0.08);
+    }
   },
   thud(s) { if (!this.ok()) return; const t = this.ctx.currentTime, v = clamp(s / 6, 0.05, 1); this.osc('sine', 150, 55, t, 0.18, 0.5 * v); this.nz('lowpass', 700, 0.8, t, 0.09, 0.4 * v); },
   knock(s) { if (!this.ok()) return; const t = this.ctx.currentTime, v = clamp(s / 6, 0.05, 1); this.osc('triangle', 620 + Math.random() * 120, 380, t, 0.07, 0.35 * v); this.nz('bandpass', 1400, 1.2, t, 0.05, 0.35 * v); this.osc('sine', 2600, 2500, t, 0.05, 0.06 * v); },
@@ -1053,6 +1156,7 @@ const sfx = {
     if (!this.ok()) return; const t = this.ctx.currentTime, sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5], b = n % 3;
     for (let k = 0; k < 3; k++) { const f = sc[(b + k * 2) % sc.length]; this.osc('triangle', f, f, t + 0.06 + k * 0.08, 0.5, 0.16); this.osc('sine', f * 2, f * 2, t + 0.06 + k * 0.08, 0.35, 0.05); }
   },
+  sad() { if (!this.ok()) return; const t = this.ctx.currentTime; [523.25, 466.16, 392, 311.13].forEach((f, k) => this.osc('triangle', f, f * 0.98, t + 0.55 + k * 0.16, 0.3, 0.12)); },
   fanfare() {
     if (!this.ok()) return; const t = this.ctx.currentTime;
     [[523.25, 0, 0.18], [659.25, 0.16, 0.18], [783.99, 0.32, 0.18], [1046.5, 0.48, 0.35], [783.99, 0.82, 0.14], [1046.5, 0.96, 0.6]]
@@ -1067,17 +1171,11 @@ const sfx = {
   },
   setMuted(m) { this.muted = m; if (this.out) this.out.gain.value = m ? 0 : this.vol; },
 };
-
-/* ---------- speech (Web Speech API) ---------- */
 const Voice = {
   bn: null, en: null,
   init() {
     if (!('speechSynthesis' in window)) return;
-    const load = () => {
-      const vs = speechSynthesis.getVoices();
-      this.bn = vs.find((v) => /^bn/i.test(v.lang)) || null;
-      this.en = vs.find((v) => /en-IN/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
-    };
+    const load = () => { const vs = speechSynthesis.getVoices(); this.bn = vs.find((v) => /^bn/i.test(v.lang)) || null; this.en = vs.find((v) => /en-IN/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null; };
     load(); speechSynthesis.onvoiceschanged = load;
   },
   say(r) {
@@ -1088,46 +1186,100 @@ const Voice = {
       const v = this.bn || this.en; if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = 1.0; u.pitch = 1.35; u.volume = 1;
       speechSynthesis.speak(u);
-    } catch (e) { /* speech is optional */ }
+    } catch (e) { /* optional */ }
   },
 };
 Voice.init();
 
 /* =====================================================================
    GAME STATE
+   player = { name, en, kind:'human'|'ai'|'remote', me, bot, score, needKhop, lockAt, shots, hits, hp, breaks, toss, left }
+   vis[i].mode: 'hand' (waiting behind the line) | 'field' | 'hidden' (shattered / unused)
    ===================================================================== */
 const G = {
-  mode: 'ai', difficulty: 'normal', khopRule: true, voice: true, guide: 'short',
-  phase: 'menu', paused: false, cur: 0, players: [], shot: null, acc: 0, ai: null, token: 0, aimVis: null,
+  mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: true, voice: true, guide: 'short', target: 20, botFill: true,
+  phase: 'menu', stage: 'toss', paused: false, players: [], order: [], turnPos: 0, cur: 0, tossIdx: 0,
+  shot: null, acc: 0, ai: null, token: 0, aimVis: null,
 };
-const phys = [{ x: 0, z: 0, vx: 0, vz: 0, cap: false }, { x: 0, z: 0, vx: 0, vz: 0, cap: false }];
-const vis = [{ x: 0, y: 0, z: 0, anim: null, dust: 0 }, { x: 0, y: 0, z: 0, anim: null, dust: 0 }];
-WORLD.starts.forEach((s, i) => { Object.assign(phys[i], { x: s.x, z: s.z }); Object.assign(vis[i], { x: s.x, z: s.z, y: CFG.R + heightAt(s.x, s.z) }); });
+const phys = range(MAXP).map(() => ({ x: 0, z: 0, vx: 0, vz: 0, cap: false, out: true }));
+const vis = range(MAXP).map(() => ({ x: 0, y: 0, z: 0, anim: null, dust: 0, mode: 'hidden' }));
+let PH = phys.slice(0, 2);   // the marbles in the current game (same objects)
+let menuN = MAXP;            // how many marbles to show on the menu backdrop
 
 const cam = { yaw: 0, yawTarget: 0, auto: true, dist: 6.2, overview: false, shake: 0, rot: 0,
   focus: new THREE.Vector3(), look: new THREE.Vector3(), pos: new THREE.Vector3(0, 10, 18) };
 
-/* ---------- HUD ---------- */
-for (let i = 0; i < 2; i++) {
-  const el = $('pp' + i);
-  for (let k = 0; k < CFG.winScore; k++) { const s = document.createElement('span'); s.className = 'pip' + (CFG.milestones.includes(k + 1) ? ' ms' : ''); el.appendChild(s); }
+const handSpot = (i) => ({ x: (i - (G.n - 1) / 2) * 0.8, z: CFG.handZ });
+const inPlay = (i) => i < G.n && !phys[i].out && !phys[i].cap;
+const capOffset = (i) => ({ x: Math.cos(i * 0.9) * 0.14 * (i ? 1 : 0), z: Math.sin(i * 0.9) * 0.14 * (i ? 1 : 0) });
+
+// decorative layout for the menu backdrop
+function decorate() {
+  for (let i = 0; i < MAXP; i++) {
+    const a = i * 0.9 + 0.4, r = 2.6 + (i % 3) * 1.3;
+    Object.assign(phys[i], { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, cap: false, out: false });
+    Object.assign(vis[i], { x: phys[i].x, z: phys[i].z, y: CFG.R + heightAt(phys[i].x, phys[i].z), mode: 'field', anim: null });
+    setWear(i, 100);
+  }
 }
-function updateHUD() {
+
+/* ---------- wear visuals ---------- */
+function setWear(i, hp) {
+  const M = marbleMeshes[i];
+  const st = hp < 30 ? 2 : hp < 60 ? 1 : 0;
+  M.crack.visible = st > 0;
+  if (st > 0) M.crack.material.map = CRACK_TEX[st - 1];
+  M.glass.roughness = 0.04 + (1 - hp / 100) * 0.14;
+}
+
+/* ---------- HUD ---------- */
+function buildHUD() {
+  const b = $('board'); b.innerHTML = '';
   G.players.forEach((p, i) => {
-    $('pn' + i).textContent = p.name;
-    $('ps' + i).textContent = toBn(p.score);
-    [...$('pp' + i).children].forEach((s, k) => s.classList.toggle('on', k < p.score));
-    $('pl' + i).classList.toggle('hidden', !(G.khopRule && p.needKhop));
-    $('pc' + i).classList.toggle('active', i === G.cur && G.phase !== 'over');
+    const el = document.createElement('div');
+    el.className = 'chip' + (p.me ? ' me' : ''); el.id = 'chip' + i; el.setAttribute('style', ballStyle(i));
+    el.innerHTML = `<div class="ord hidden"></div><div class="sw ball"></div><div class="info"><div class="nm"></div>
+      <div class="bars"><div class="prog"><i></i></div><div class="hpb"><i></i></div></div></div><div class="sc"></div><div class="lk hidden">🔒 খোপ</div>`;
+    b.appendChild(el);
   });
+}
+let lastActiveChip = -1;
+function updateHUD() {
+  const b = $('board');
+  const order = G.stage === 'main' ? G.order : range(G.n);
+  order.forEach((i, k) => {
+    const el = $('chip' + i); if (!el) return;
+    b.appendChild(el);
+    const p = G.players[i];
+    const ord = el.querySelector('.ord');
+    ord.classList.toggle('hidden', G.stage !== 'main'); ord.textContent = toBn(k + 1);
+    el.querySelector('.nm').textContent = p.name + (p.left ? ' 🤖' : '');
+    el.querySelector('.sc').textContent = toBn(p.score);
+    el.querySelector('.prog i').style.width = `${Math.min(100, (p.score / G.target) * 100)}%`;
+    const hb = el.querySelector('.hpb i'), hp = Math.max(0, p.hp);
+    hb.style.width = `${hp}%`; hb.style.background = `hsl(${hp * 1.2},85%,50%)`;
+    el.querySelector('.lk').classList.toggle('hidden', !(G.khopRule && p.needKhop));
+    el.classList.toggle('active', i === G.cur && G.phase !== 'over');
+    el.classList.toggle('broken', vis[i].mode === 'hidden');
+    el.classList.toggle('left', !!p.left);
+    el.title = `${p.name} — ${Math.round(hp)}%`;
+  });
+  if (G.cur !== lastActiveChip) { lastActiveChip = G.cur; const el = $('chip' + G.cur); if (el) el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
   const p = G.players[G.cur]; if (!p) return;
-  const main = p.remote ? '⏳ বন্ধুর পালা… · Friend is aiming' : !p.human ? '🤖 বট ভাবছে…' : G.mode === 'pvp' ? `🎯 ${p.name}-এর পালা` : '🎯 তোমার পালা';
-  const sub = G.khopRule && p.needKhop ? 'আগে খোপে মার্বেল ফেলো! · Drop it in the Khop first' : 'প্রতিপক্ষের মার্বেলে মারো! · Hit the other marble';
-  $('turn').innerHTML = `${main}<small>${sub}</small>`;
+  let main, sub;
+  if (G.stage === 'toss') {
+    main = p.kind === 'human' ? (G.mode === 'pvp' ? `🎯 ${p.name}: প্রথম দান` : '🎯 তোমার প্রথম দান') : p.kind === 'remote' ? `⏳ ${p.name} ছুঁড়ছে…` : `🤖 ${p.name} ছুঁড়ছে…`;
+    sub = 'খোপের যত কাছে, তত আগে খেলা · Closest to the Khop plays first';
+  } else {
+    main = p.kind === 'remote' ? `⏳ ${p.name}-এর পালা…` : p.kind === 'ai' ? `🤖 ${p.name} ভাবছে…` : G.mode === 'pvp' ? `🎯 ${p.name}-এর পালা` : '🎯 তোমার পালা';
+    sub = G.khopRule && p.needKhop ? 'আগে খোপে মার্বেল ফেলো! · Drop it in the Khop first'
+      : G.n > 2 ? 'যেকোনো মার্বেলে মারো! · Hit any other marble' : 'প্রতিপক্ষের মার্বেলে মারো! · Hit the other marble';
+  }
+  $('turn').innerHTML = `${esc(main)}<small>${esc(sub)}</small>`;
 }
 let toastT = 0;
 function toast(bn, en) {
-  const t = $('toast'); t.innerHTML = `<b>${bn}</b>${en ? `<small>${en}</small>` : ''}`;
+  const t = $('toast'); t.innerHTML = `<b>${esc(bn)}</b>${en ? `<small>${esc(en)}</small>` : ''}`;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900);
 }
@@ -1140,11 +1292,31 @@ function showRhyme(n, pi) {
   const box = $('rhymes'); box.innerHTML = '';
   const el = document.createElement('div'); el.className = 'rhyme';
   el.style.setProperty('--pc', STYLES[pi].ui);
-  el.innerHTML = `<div class="num">+১ · ${toBn(n)}</div><div class="bn">${r.bn}</div><div class="en">${r.en}</div>`;
+  const who = G.n > 2 || G.players[pi].kind !== 'human' ? `${esc(G.players[pi].name)} · ` : '';
+  el.innerHTML = `<div class="num">${who}+১ · ${toBn(n)}</div><div class="bn">${r.bn}</div><div class="en">${r.en}</div>`;
   box.appendChild(el); setTimeout(() => el.remove(), 3000);
   sfx.dhol(); sfx.chime(n);
   setTimeout(() => Voice.say(r), 250);
 }
+let shatT = 0;
+function showShatterPopup(i, before, after) {
+  const el = $('shatter');
+  $('shatWho').textContent = `${G.players[i].name}: ${toBn(before)} → ${toBn(after)}`;
+  el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(shatT); shatT = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+function showTossBoard(ranking) {
+  const medals = ['🥇', '🥈', '🥉'];
+  $('tossTitle').textContent = `${G.players[ranking[0].i].name} প্রথম দান পেল!`;
+  $('tossList').innerHTML = ranking.map((r, k) => {
+    const p = G.players[r.i];
+    return `<div class="trow" style="${ballStyle(r.i)};animation-delay:${k * 0.12}s"><span class="tk">${medals[k] || toBn(k + 1)}</span>
+      <span class="sw ball"></span><span class="tn">${esc(p.name)}</span><span class="td">${r.d <= 0 ? 'খোপে! 🎯' : toBn(r.d.toFixed(2))}</span></div>`;
+  }).join('');
+  $('tossBoard').classList.remove('hidden');
+  sfx.chime(4); sfx.dhol();
+}
+const hideTossBoard = () => $('tossBoard').classList.add('hidden');
 function showPower(p) {
   const show = p > 0;
   $('power').classList.toggle('show', show); $('plabel').classList.toggle('show', show);
@@ -1152,65 +1324,136 @@ function showPower(p) {
   const lab = $('plabel'); lab.textContent = `${Math.round(p * 100)}%`;
   lab.style.color = `hsl(${(1 - p) * 120},90%,60%)`;
 }
-function hideHint() { $('hint').style.opacity = 0; }
-function showHint() { $('hint').style.opacity = 1; }
+const hideHint = () => { $('hint').style.opacity = 0; };
+const showHint = () => { $('hint').style.opacity = 1; };
 
 /* =====================================================================
-   TURN FLOW
+   RULES / TURN FLOW
    ===================================================================== */
-const DIFF_LABEL = { easy: 'সহজ', normal: 'মাঝারি', hard: 'কঠিন' };
-function newGame() {
-  G.token++; G.cur = 0; G.paused = false; G.shot = null; G.aimVis = null;
-  const mk = (i) => {
-    if (G.mode === 'online') { const me = i === Net.seat; return { name: me ? 'তুমি' : 'বন্ধু', en: me ? 'You' : 'Friend', human: me, remote: !me }; }
-    if (G.mode === 'ai') return i === 0 ? { name: 'তুমি', en: 'You', human: true } : { name: `বট (${DIFF_LABEL[G.difficulty]})`, en: 'Bot', human: false };
-    return { name: i ? 'খেলোয়াড় ২' : 'খেলোয়াড় ১', en: i ? 'Player 2' : 'Player 1', human: true };
-  };
-  G.players = [0, 1].map((i) => ({ ...mk(i), score: 0, needKhop: false, shots: 0, hits: 0 }));
-  WORLD.starts.forEach((s, i) => {
-    Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false });
-    Object.assign(vis[i], { x: s.x, z: s.z, y: CFG.R + heightAt(s.x, s.z), anim: null });
-  });
+function myName() { return cleanName($('nameIn').value); }
+function localRoster() {
+  const n = G.n;
+  if (G.mode === 'ai') return range(n).map((i) => i === 0
+    ? { name: myName() || 'তুমি', en: myName() || 'You', kind: 'human', me: true }
+    : { name: n === 2 ? 'বট' : `বট ${toBn(i)}`, en: n === 2 ? 'Bot' : `Bot ${i}`, kind: 'ai', bot: true });
+  return range(n).map((i) => ({ name: `খেলোয়াড় ${toBn(i + 1)}`, en: `Player ${i + 1}`, kind: 'human' }));
+}
+function newGame(roster) {
+  G.token++; G.paused = false; G.shot = null; G.aimVis = null; G.ai = null;
+  G.n = roster.length;
+  G.players = roster.map((r) => ({ name: r.name, en: r.en || r.name, kind: r.kind, me: !!r.me, bot: !!r.bot,
+    score: 0, needKhop: false, lockAt: 0, shots: 0, hits: 0, hp: 100, breaks: 0, toss: null, left: false }));
+  PH = phys.slice(0, G.n);
+  for (let i = 0; i < MAXP; i++) {
+    const h = handSpot(i);
+    Object.assign(phys[i], { x: h.x, z: h.z, vx: 0, vz: 0, cap: false, out: true });
+    Object.assign(vis[i], { x: h.x, z: h.z, y: CFG.R + heightAt(h.x, h.z), anim: null, mode: i < G.n ? 'hand' : 'hidden' });
+    setWear(i, 100);
+  }
+  G.stage = 'toss'; G.tossIdx = 0; G.order = range(G.n); G.turnPos = 0; G.cur = 0;
+  lastActiveChip = -1;
   $('menu').classList.add('hidden'); $('win').classList.add('hidden'); $('hud').classList.remove('hidden');
-  $('rhymes').innerHTML = ''; hidePreview(); showPower(0);
+  $('rhymes').innerHTML = ''; hidePreview(); showPower(0); hideTossBoard(); $('shatter').classList.add('hidden');
   cam.overview = false; $('bView').classList.remove('on');
-  announce('খেলা শুরু!', 'Let the game begin');
+  buildHUD();
+  announce('প্রথম দান!', 'Opening toss — throw from the line toward the Khop');
   startTurn(false);
 }
+// the thrower steps up to the line for the opening toss
+function placeForToss(i) {
+  const m = phys[i], v = vis[i];
+  if (v.mode !== 'hand') return;
+  let x = 0;
+  for (let k = 0; k < 14; k++) {
+    const cx = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.75;
+    if (PH.every((o, j) => j === i || o.out || o.cap || Math.hypot(o.x - cx, o.z - CFG.baseZ) > 2 * CFG.R + 0.1)) { x = cx; break; }
+  }
+  v.anim = { t: 0, dur: 0.4, fx: v.x, fy: v.y, fz: v.z, hop: 0.35 };
+  Object.assign(m, { x, z: CFG.baseZ, vx: 0, vz: 0, cap: false, out: false });
+  v.mode = 'field';
+}
+function nearestOpponent(me) {
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < G.n; i++) { if (i === me || !inPlay(i)) continue; const d = Math.hypot(phys[i].x - phys[me].x, phys[i].z - phys[me].z); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
 function aimCameraAtTarget() {
-  const m = phys[G.cur], o = phys[1 - G.cur], P = G.players[G.cur];
-  const tx = G.khopRule && P.needKhop ? 0 : o.x, tz = G.khopRule && P.needKhop ? 0 : o.z;
-  // the camera faces roughly toward the target but never lines the shot up for you
-  const off = (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.17);
+  const me = G.cur, m = phys[me], P = G.players[me];
+  let tx = 0, tz = 0;
+  if (G.stage === 'main' && !(G.khopRule && P.needKhop)) { const o = nearestOpponent(me); if (o >= 0) { tx = phys[o].x; tz = phys[o].z; } }
+  const off = (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.17);   // never lines the shot up for you
   cam.yawTarget = Math.atan2(tx - m.x, tz - m.z) + off; cam.auto = true;
 }
 function startTurn(newPlayer) {
   const p = G.players[G.cur];
+  if (G.stage === 'toss') placeForToss(G.cur);
   aimCameraAtTarget();
-  G.phase = p.human ? 'aim' : p.remote ? 'remote' : 'aiThink';
+  G.phase = p.kind === 'human' ? 'aim' : p.kind === 'remote' ? 'remote' : 'aiThink';
   $('hud').classList.remove('rolling');
   updateHUD();
   if (newPlayer && G.mode === 'pvp') announce(`${p.name}-এর পালা`, `${p.en}'s turn — pass the device`);
-  if (newPlayer && G.mode === 'online') announce(p.human ? 'তোমার পালা!' : 'বন্ধুর পালা', p.human ? 'Your turn' : "Friend's turn");
-  if (p.human) { if (p.shots < 2) showHint(); else hideHint(); }
-  else if (p.remote) hideHint();
-  else {
-    hideHint();
+  if (newPlayer && G.mode === 'online' && p.kind === 'human') announce('তোমার পালা!', 'Your turn');
+  if (p.kind === 'human') { if (p.shots < 2) showHint(); else hideHint(); }
+  else hideHint();
+  if (p.kind === 'ai') {
     const tok = G.token;
     const go = () => { if (G.token !== tok || G.phase !== 'aiThink') return; if (G.paused) return setTimeout(go, 300); aiTurn(); };
-    setTimeout(go, 700 + Math.random() * 500);
+    setTimeout(go, 650 + Math.random() * 450);
   }
 }
 function shoot(vx, vz, power) {
   const s = G.cur;
   phys[s].vx = vx; phys[s].vz = vz;
   G.players[s].shots++;
-  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, win: false, t: 0, settle: 0 };
+  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, win: false, selfBroken: false, t: 0, settle: 0 };
   G.phase = 'rolling'; G.acc = 0; G.aimVis = null;
   hidePreview(); showPower(0); hideHint();
   $('hud').classList.add('rolling');
   sfx.flick(power);
   dustBurst(phys[s].x, phys[s].z, 6 + power * 10, 0.6 + power);
+}
+// fire the current player's shot locally and tell the other clients
+function fireShot(vx, vz, p) {
+  const seat = G.cur;
+  shoot(vx, vz, p);
+  if (G.mode === 'online') Net.send({ t: 'shot', seat, vx, vz, p });
+}
+function scorePoint(s) {
+  const p = G.players[s.shooter];
+  p.score++; p.hits++; s.scored = true;
+  showRhyme(p.score, s.shooter);
+  if (G.khopRule && CFG.milestones.includes(p.score) && p.score < G.target) { p.needKhop = true; p.lockAt = p.score; }
+  if (p.score >= G.target) s.win = true;
+}
+function applyImpact(e) {
+  const base = impactDamage(e.s);
+  if (base <= 0) return;
+  const struck = e.si <= e.sj ? e.i : e.j;
+  for (const k of [e.i, e.j]) {
+    const p = G.players[k]; if (!p || phys[k].out) continue;
+    const dmg = Math.min(50, base * (k === struck ? STRUCK_FACTOR : 1));
+    p.hp = Math.max(0, p.hp - dmg);
+    setWear(k, p.hp);
+    if (p.hp <= 0) shatterMarble(k);
+    else if (dmg >= 14) sfx.crack(dmg);
+  }
+  updateHUD();
+}
+function shatterMarble(k) {
+  const m = phys[k], v = vis[k], p = G.players[k], st = STYLES[k];
+  m.out = true; m.vx = 0; m.vz = 0; v.mode = 'hidden'; v.anim = null;
+  shards.burst(v.x, v.y, v.z, 48, [st.tint, st.vanes[0], st.vanes[1], 0xffffff], 1);
+  sparkBurst(v.x, v.y, v.z, 40, 1.4, [0.85, 0.95, 1]);
+  dustBurst(v.x, v.z, 14, 1.2);
+  flash.position.set(v.x, v.y + 0.4, v.z); flash.intensity = 60;
+  cam.shake = Math.max(cam.shake, 0.45);
+  sfx.shatter(); sfx.sad();
+  const before = p.score;
+  p.score = Math.max(0, p.score - CFG.breakPenalty); p.breaks++;
+  if (p.needKhop && p.score < p.lockAt) p.needKhop = false;
+  if (G.shot && k === G.shot.shooter) G.shot.selfBroken = true;
+  showShatterPopup(k, before, p.score);
+  updateHUD();
 }
 function handleEvent(e) {
   const s = G.shot;
@@ -1220,18 +1463,13 @@ function handleEvent(e) {
     sparkBurst(e.x, y, e.z, clamp(Math.round(e.s * 3), 4, 40), clamp(e.s / 5, 0.4, 1.6), STYLES[s ? s.shooter : 0].spark);
     cam.shake = Math.max(cam.shake, Math.min(0.2, e.s * 0.018));
     flash.position.set(e.x, y + 0.3, e.z); flash.intensity = clamp(e.s * 4, 3, 40);
-    if (s && !s.hit && (e.i === s.shooter || e.j === s.shooter)) {
+    if (s && G.stage === 'main' && !s.hit && (e.i === s.shooter || e.j === s.shooter)) {
       s.hit = true;
       const p = G.players[s.shooter];
       if (G.khopRule && p.needKhop) { s.lockedHit = true; toast('🔒 আগে খোপে ফেলো!', "Doesn't count — drop into the Khop first"); }
-      else {
-        p.score++; p.hits++; s.scored = true;
-        showRhyme(p.score, s.shooter);
-        if (G.khopRule && CFG.milestones.includes(p.score)) p.needKhop = true;
-        if (p.score >= CFG.winScore) s.win = true;
-        updateHUD();
-      }
+      else { scorePoint(s); updateHUD(); }
     }
+    if (G.wear && G.stage === 'main') applyImpact(e);
   } else if (e.t === 'wall') {
     if (e.s > 0.3) { sfx.thud(e.s); dustBurst(e.x, e.z, Math.min(14, e.s * 3), 0.8); }
   } else if (e.t === 'brick') {
@@ -1245,6 +1483,7 @@ function handleEvent(e) {
   } else if (e.t === 'hole') {
     sfx.plop(); dustBurst(0, 0, 16, 0.8);
     if (!s) return;
+    if (G.stage === 'toss') { if (e.i === s.shooter) toast('খোপে! দারুণ ছোঁড়া 🎯', 'Right in the Khop!'); return; }
     const p = G.players[s.shooter];
     if (e.i === s.shooter) {
       if (G.khopRule && p.needKhop) {
@@ -1252,145 +1491,251 @@ function handleEvent(e) {
         toast('খোপে পড়েছে! 🔓', 'Khop done — hits unlocked, shoot again!');
         sfx.chime(7); sparkBurst(0, 0.1, 0, 30, 1, [1, 0.85, 0.4]);
       } else toast('খোপে পড়ল!', 'Into the Khop');
-    } else toast('ধাক্কায় খোপে!', 'Knocked into the Khop!');
+    } else toast(`${G.players[e.i].name} খোপে!`, 'Knocked into the Khop!');
   }
 }
+/* ---------- spot finding (respawns, hand-span) ---------- */
+function spotOK(x, z, ignore, gap = 2 * CFG.R + 0.12) {
+  const r = Math.hypot(x, z);
+  if (r > CFG.arenaR - 1 || r < CFG.holeR + 0.35) return false;
+  if (WORLD.bricks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + CFG.R + 0.12)) return false;
+  for (let j = 0; j < G.n; j++) { if (j === ignore || !inPlay(j)) continue; if (Math.hypot(phys[j].x - x, phys[j].z - z) < gap) return false; }
+  return true;
+}
 function freeSpotNearHole(i) {
-  const o = phys[1 - i];
-  const a0 = o.cap ? Math.random() * TAU : Math.atan2(o.z, o.x);
-  for (let k = 0; k < 24; k++) {
-    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.35, rr = CFG.holeR + 0.45 + (k > 16 ? 0.6 : 0);
+  const o = nearestOpponent(i);
+  const a0 = o >= 0 ? Math.atan2(phys[o].z, phys[o].x) : Math.random() * TAU;
+  for (let ring = 0; ring < 3; ring++) for (let k = 0; k < 24; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3, rr = CFG.holeR + 0.45 + ring * 0.6;
     const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    if (!o.cap && Math.hypot(o.x - x, o.z - z) < CFG.R * 2 + 0.08) continue;
-    if (WORLD.bricks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + CFG.R + 0.05)) continue;
-    return { x, z };
+    if (spotOK(x, z, i)) return { x, z };
   }
-  return { x: CFG.holeR + 1.2, z: 0 };
+  return { x: CFG.holeR + 2.2, z: 0 };
+}
+function safeSpot(i) {
+  let best = null, bestD = -1;
+  for (let k = 0; k < 80; k++) {
+    const a = Math.random() * TAU, r = 2.5 + Math.random() * 8.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!spotOK(x, z, i)) continue;
+    let md = 99; for (let j = 0; j < G.n; j++) if (j !== i && inPlay(j)) md = Math.min(md, Math.hypot(phys[j].x - x, phys[j].z - z));
+    if (md >= 3) return { x, z };
+    if (md > bestD) { bestD = md; best = { x, z }; }
+  }
+  return best || freeSpotNearHole(i);
 }
 function respawnFromHole(i) {
   const s = freeSpotNearHole(i), v = vis[i];
-  v.anim = { t: 0, dur: 0.55, fx: v.x, fy: v.y, fz: v.z };
-  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false });
+  v.anim = { t: 0, dur: 0.55, fx: v.x, fy: v.y, fz: v.z, hop: 0.7 };
+  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false, out: false });
   sfx.pop(); dustBurst(s.x, s.z, 8, 0.6);
 }
-// "Ek bighot" rule: no free taps — if the shooter keeps the turn but sits right next to the
-// other marble, the other marble is moved a hand-span away (along the line between them).
-function enforceGap(shooter) {
-  const a = phys[shooter], b = phys[1 - shooter];
-  if (a.cap || b.cap) return false;
-  const d = Math.hypot(b.x - a.x, b.z - a.z);
-  if (d >= CFG.minGap) return false;
-  const base = d > 1e-3 ? Math.atan2(b.z - a.z, b.x - a.x) : Math.random() * TAU;
-  for (let k = 0; k < 24; k++) {
-    const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3;
-    const x = a.x + Math.cos(ang) * CFG.minGap, z = a.z + Math.sin(ang) * CFG.minGap, r = Math.hypot(x, z);
-    if (r > CFG.arenaR - 1 || r < CFG.holeR + 0.6) continue;
-    if (WORLD.bricks.some((br) => Math.hypot(br.x - x, br.z - z) < br.r + CFG.R + 0.1)) continue;
-    const v = vis[1 - shooter];
-    v.anim = { t: 0, dur: 0.5, fx: v.x, fy: v.y, fz: v.z, hop: 0.5 };
-    Object.assign(b, { x, z, vx: 0, vz: 0 });
-    sfx.pop();
-    return true;
-  }
-  return false;
+function respawnFresh(i) {
+  const s = safeSpot(i), v = vis[i], p = G.players[i];
+  p.hp = 100; setWear(i, 100);
+  const y = CFG.R + heightAt(s.x, s.z);
+  v.mode = 'field'; v.x = s.x; v.z = s.z; v.y = y + 2.5;
+  v.anim = { t: 0, dur: 0.5, fx: s.x, fy: y + 2.5, fz: s.z, hop: 0 };
+  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false, out: false });
+  sfx.pop(); setTimeout(() => dustBurst(s.x, s.z, 10, 0.7), 450);
+  toast(`${p.name}: নতুন মার্বেল`, 'Fresh marble · 100%');
 }
+// "ek bighot": no free taps — marbles left within a hand-span of the shooter are moved apart
+function enforceGap(shooter) {
+  const a = phys[shooter];
+  if (a.cap || a.out) return false;
+  let moved = false;
+  for (let j = 0; j < G.n; j++) {
+    if (j === shooter || !inPlay(j)) continue;
+    const b = phys[j], d = Math.hypot(b.x - a.x, b.z - a.z);
+    if (d >= CFG.minGap) continue;
+    const base = d > 1e-3 ? Math.atan2(b.z - a.z, b.x - a.x) : Math.random() * TAU;
+    for (let k = 0; k < 24; k++) {
+      const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3;
+      const x = a.x + Math.cos(ang) * CFG.minGap, z = a.z + Math.sin(ang) * CFG.minGap;
+      if (!spotOK(x, z, j, 2 * CFG.R + 0.15) || Math.hypot(x, z) < CFG.holeR + 0.6) continue;
+      const v = vis[j];
+      v.anim = { t: 0, dur: 0.5, fx: v.x, fy: v.y, fz: v.z, hop: 0.5 };
+      Object.assign(b, { x, z, vx: 0, vz: 0 });
+      moved = true; break;
+    }
+  }
+  if (moved) sfx.pop();
+  return moved;
+}
+/* ---------- sync snapshot (host → guests) ---------- */
 function snapState() {
   return {
-    phys: phys.map((m) => ({ x: m.x, z: m.z })),
-    players: G.players.map((p) => ({ score: p.score, needKhop: p.needKhop, shots: p.shots, hits: p.hits })),
-    cur: G.cur,
+    stage: G.stage, tossIdx: G.tossIdx, order: G.order, turnPos: G.turnPos, cur: G.cur,
+    m: PH.map((m, i) => ({ x: m.x, z: m.z, mode: vis[i].mode })),
+    pl: G.players.map((p) => ({ score: p.score, needKhop: p.needKhop, lockAt: p.lockAt, shots: p.shots, hits: p.hits, hp: p.hp, breaks: p.breaks, toss: p.toss, left: p.left })),
   };
 }
 function applyState(st) {
-  if (!st || !Array.isArray(st.phys) || !Array.isArray(st.players)) return;
-  st.phys.slice(0, 2).forEach((t, i) => {
+  if (!st || !Array.isArray(st.m) || !Array.isArray(st.pl)) return;
+  st.m.slice(0, G.n).forEach((t, i) => {
     const m = phys[i], v = vis[i], x = +t.x, z = +t.z;
     if (!isFinite(x) || !isFinite(z)) return;
-    if (m.cap || Math.hypot(m.x - x, m.z - z) > 0.01) v.anim = { t: 0, dur: m.cap ? 0.55 : 0.3, fx: v.x, fy: v.y, fz: v.z, hop: m.cap ? 0.7 : 0.2 };
-    Object.assign(m, { x, z, vx: 0, vz: 0, cap: false });
+    if (t.mode === 'hidden') { v.mode = 'hidden'; Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: true }); return; }
+    if (t.mode === 'hand') { v.mode = 'hand'; v.anim = null; Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: true }); v.x = x; v.z = z; return; }
+    const y = CFG.R + heightAt(x, z);
+    if (v.mode === 'hidden') { v.x = x; v.z = z; v.y = y + 2.5; v.anim = { t: 0, dur: 0.5, fx: x, fy: y + 2.5, fz: z, hop: 0 }; }
+    else if (v.mode === 'hand' || m.cap || Math.hypot(m.x - x, m.z - z) > 0.01) v.anim = { t: 0, dur: m.cap ? 0.55 : 0.35, fx: v.x, fy: v.y, fz: v.z, hop: m.cap ? 0.7 : 0.25 };
+    v.mode = 'field';
+    Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: false });
   });
-  st.players.slice(0, 2).forEach((q, i) => Object.assign(G.players[i], { score: q.score | 0, needKhop: !!q.needKhop, shots: q.shots | 0, hits: q.hits | 0 }));
-  G.cur = st.cur === 1 ? 1 : 0;
+  st.pl.slice(0, G.n).forEach((q, i) => {
+    const p = G.players[i];
+    Object.assign(p, { score: q.score | 0, needKhop: !!q.needKhop, lockAt: q.lockAt | 0, shots: q.shots | 0, hits: q.hits | 0,
+      hp: clamp(+q.hp || 0, 0, 100), breaks: q.breaks | 0, toss: q.toss == null ? null : +q.toss, left: !!q.left });
+    setWear(i, p.hp);
+  });
+  if (st.stage === 'toss' || st.stage === 'main') G.stage = st.stage;
+  G.tossIdx = st.tossIdx | 0;
+  if (Array.isArray(st.order) && st.order.length === G.n) G.order = st.order.map((x) => x | 0);
+  G.turnPos = st.turnPos | 0;
+  G.cur = clamp(st.cur | 0, 0, G.n - 1);
   updateHUD();
 }
+/* ---------- resolving a finished shot ---------- */
 function onSettled() {
   G.phase = 'resolve';
   const s = G.shot, tok = G.token;
-  if (G.mode === 'online' && Net.seat !== 0) return;   // the guest waits for the host's verdict
-  const caps = [0, 1].filter((i) => phys[i].cap);
-  caps.forEach((i, k) => setTimeout(() => { if (G.token === tok) respawnFromHole(i); }, 450 + k * 300));
-  const delay = caps.length ? 1100 + caps.length * 300 : 650;
-  if (s.win) { setTimeout(() => { if (G.token === tok) endGame(s.shooter); }, 900); return; }
-  const keep = s.scored || s.unlocked;
-  const missMsg = !keep && !s.lockedHit ? ['ফসকে গেল!', 'Missed — turn passes'] : null;
+  if (G.mode === 'online' && Net.role === 'guest') return;   // guests wait for the host's verdict
+  if (G.stage === 'toss') { resolveToss(tok); return; }
+  const caps = range(G.n).filter((i) => phys[i].cap);
+  const broken = range(G.n).filter((i) => vis[i].mode === 'hidden');
+  let k = 0;
+  for (const i of caps) { const t = 450 + (k++) * 260; setTimeout(() => { if (G.token === tok) respawnFromHole(i); }, t); }
+  for (const i of broken) { const t = 650 + (k++) * 260; setTimeout(() => { if (G.token === tok) respawnFresh(i); }, t); }
+  const delay = k ? 1000 + k * 260 : 650;
+  if (s.win && G.players[s.shooter].score >= G.target) { setTimeout(() => { if (G.token === tok) endGame(s.shooter); }, Math.max(900, delay)); return; }
+  const keep = (s.scored || s.unlocked) && !s.selfBroken;
+  const missMsg = !s.scored && !s.unlocked && !s.lockedHit && !s.selfBroken ? ['ফসকে গেল!', 'Missed — next player'] : null;
   if (missMsg) toast(...missMsg);
   setTimeout(() => {
     if (G.token !== tok || G.phase !== 'resolve') return;
     let msg = missMsg;
     if (keep) {
       if (enforceGap(s.shooter)) msg = ['এক বিঘত দূরে! ✋', 'Too close — moved a hand-span apart'];
-      else if (!s.unlocked) msg = ['আবার মারো! 🔥', 'Shoot again!'];
-      else msg = null;
-    } else G.cur = 1 - G.cur;
+      else msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
+    } else { G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; }
     startTurn(!keep);
     if (keep && msg) toast(...msg);
     if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: !keep, msg });
   }, delay);
 }
+function resolveToss(tok) {
+  G.tossIdx++;
+  if (G.tossIdx < G.n) {
+    setTimeout(() => {
+      if (G.token !== tok || G.phase !== 'resolve') return;
+      G.cur = G.tossIdx; startTurn(true);
+      if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: true });
+    }, 700);
+    return;
+  }
+  // everyone has thrown → rank by distance from the khop centre (in the khop = 0)
+  const rank = range(G.n).map((i) => ({ i, d: phys[i].cap ? 0 : Math.hypot(phys[i].x, phys[i].z) })).sort((a, b) => a.d - b.d || a.i - b.i);
+  rank.forEach((r) => { G.players[r.i].toss = r.d; });
+  G.order = rank.map((r) => r.i);
+  G.phase = 'tossResult';
+  showTossBoard(rank);
+  if (G.mode === 'online') Net.send({ t: 'tossResult', ranking: rank });
+  setTimeout(() => {
+    if (G.token !== tok) return;
+    hideTossBoard();
+    range(G.n).filter((i) => phys[i].cap).forEach((i) => respawnFromHole(i));
+    G.stage = 'main'; G.turnPos = 0; G.cur = G.order[0];
+    const first = G.players[G.cur];
+    announce(`${first.name} প্রথম!`, `${first.en} plays first`);
+    setTimeout(() => {
+      if (G.token !== tok) return;
+      startTurn(false);
+      if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: false });
+    }, 600);
+  }, 4200);
+}
 function endGame(w) {
-  if (G.mode === 'online' && Net.seat === 0) Net.send({ t: 'over', w, state: snapState() });
+  if (G.mode === 'online' && Net.role === 'host') Net.send({ t: 'over', w, state: snapState() });
   G.phase = 'over'; updateHUD();
   sfx.fanfare();
   const tok = G.token;
   for (let k = 0; k < 5; k++) setTimeout(() => { if (G.token === tok) confetti(vis[w].x, vis[w].z); }, k * 320);
   setTimeout(() => {
     if (G.token !== tok) return;
-    const p = G.players[w], o = G.players[1 - w];
-    $('winWho').textContent = G.mode === 'ai' && w === 1 ? 'বট জিতেছে!' : `${p.name} জিতেছে!`;
-    $('winEn').textContent = `${p.en} ${p.en === 'You' ? 'win' : 'wins'}! · ${p.score} – ${o.score}`;
+    const p = G.players[w];
+    const mine = p.me || (G.mode === 'ai' && p.kind === 'human');
+    $('winWho').textContent = mine ? 'তুমি জিতেছো!' : `${p.name} জিতেছে!`;
+    $('winEn').textContent = mine ? 'You win!' : `${p.en} wins!`;
+    $('winLine').textContent = G.target === 15 ? 'পনেরোয় পনেরো — খেলা ফিনিশ!' : 'বিশে বিশ — খেলা ফিনিশ!';
     const acc = (q) => (q.shots ? Math.round((q.hits / q.shots) * 100) : 0);
-    $('winStats').innerHTML = G.players.map((q) => `<div><b>${toBn(q.score)}</b>${q.name}<br>${toBn(q.shots)} শট · ${toBn(acc(q))}%</div>`).join('');
+    $('winStats').innerHTML = range(G.n).sort((a, b) => G.players[b].score - G.players[a].score).map((i) => {
+      const q = G.players[i];
+      return `<div class="srow" style="${ballStyle(i)}"><span class="sw ball"></span><span class="n">${esc(q.name)}</span>
+        <small>${toBn(q.shots)} শট · ${toBn(acc(q))}%${q.breaks ? ` · 💥${toBn(q.breaks)}` : ''}</small><b>${toBn(q.score)}</b></div>`;
+    }).join('');
     $('win').classList.remove('hidden');
   }, 2200);
 }
 
 /* =====================================================================
-   SMART AI — searches shots with the real physics engine
+   SMART AI — searches shots with the real physics engine (incl. wear)
    ===================================================================== */
 const DIFF = {
   easy: { n: 70, angN: 0.075, powN: 0.12, robust: 0 },
   normal: { n: 170, angN: 0.03, powN: 0.06, robust: 2 },
   hard: { n: 320, angN: 0.012, powN: 0.025, robust: 4 },
 };
-function scoreOutcome(r, me, op, needHole, P) {
-  const fm = r.ms[me], fo = r.ms[op];
-  let hit = false, hole = false;
-  for (const e of r.ev) { if (e.t === 'hit' && (e.i === me || e.j === me)) hit = true; if (e.t === 'hole' && e.i === me) hole = true; }
-  const dmo = fm.cap || fo.cap ? 6 : Math.hypot(fm.x - fo.x, fm.z - fo.z);
-  const dmh = Math.hypot(fm.x, fm.z);
-  if (needHole) return hole ? 1000 : -dmh * 25;
-  if (hit) {
-    let s = 1000;
-    if (G.khopRule && CFG.milestones.includes(P.score + 1)) s -= dmh * 6;   // next shot must be the khop
-    else s -= Math.min(dmo, 10) * 5;                                          // stay close for the follow-up
-    return s;
+function scoreOutcome(r, me, needHole, toss, P) {
+  const fm = r.ms[me];
+  let hit = false, hole = false, selfBreak = false, oppBreak = 0;
+  const hp = G.players.map((p) => p.hp);
+  for (const e of r.ev) {
+    if (e.t === 'hit') {
+      if (e.i === me || e.j === me) hit = true;
+      if (G.wear && !toss) {
+        const b = impactDamage(e.s);
+        if (b > 0) {
+          const st = e.si <= e.sj ? e.i : e.j;
+          for (const k of [e.i, e.j]) { const before = hp[k]; hp[k] -= Math.min(50, b * (k === st ? STRUCK_FACTOR : 1)); if (before > 0 && hp[k] <= 0) { if (k === me) selfBreak = true; else oppBreak++; } }
+        }
+      }
+    }
+    if (e.t === 'hole' && e.i === me) hole = true;
   }
-  return -200 + Math.min(dmo, 14) * 6;   // a miss: leave our marble far from danger
+  const dh = fm.cap ? 0 : Math.hypot(fm.x, fm.z);
+  if (toss) return hole ? 1000 : -dh * 30;
+  let dmo = 99;
+  for (let i = 0; i < r.ms.length; i++) { const o = r.ms[i]; if (i === me || o.cap || o.out) continue; dmo = Math.min(dmo, Math.hypot(fm.x - o.x, fm.z - o.z)); }
+  if (fm.cap) dmo = 6;
+  let s;
+  if (needHole) s = hole ? 1000 : -dh * 25;
+  else if (hit) { s = 1000; s -= G.khopRule && CFG.milestones.includes(P.score + 1) ? dh * 6 : Math.min(dmo, 10) * 3; }
+  else s = -200 + Math.min(dmo, 14) * 6;
+  if (selfBreak) s -= 900;                          // −2 points and the turn
+  s += oppBreak * 60;                               // breaking a rival costs them 2
+  s -= (P.hp - Math.max(0, hp[me])) * 1.5;          // spare our own marble where possible
+  return s;
 }
 function aiPlan() {
-  const me = G.cur, op = 1 - me, P = G.players[me], D = DIFF[G.difficulty];
-  const needHole = G.khopRule && P.needKhop, m = phys[me], o = phys[op];
-  const tx = needHole ? 0 : o.x, tz = needHole ? 0 : o.z;
-  const base = Math.atan2(tx - m.x, tz - m.z), dist = Math.hypot(tx - m.x, tz - m.z);
+  const me = G.cur, P = G.players[me], D = DIFF[G.difficulty] || DIFF.normal;
+  const toss = G.stage === 'toss', needHole = toss || (G.khopRule && P.needKhop), m = phys[me];
+  let targets = [{ x: 0, z: 0 }];
+  if (!needHole) {
+    const opps = range(G.n).filter((i) => i !== me && inPlay(i)).map((i) => ({ x: phys[i].x, z: phys[i].z, d: Math.hypot(phys[i].x - m.x, phys[i].z - m.z) }));
+    if (opps.length) targets = opps.sort((a, b) => a.d - b.d).slice(0, 4);
+  }
   const evalShot = (ang, pow) => {
     const v = shotSpeed(clamp(pow, 0.02, 1));
-    return scoreOutcome(simulateShot(phys, me, Math.sin(ang) * v, Math.cos(ang) * v), me, op, needHole, P);
+    return scoreOutcome(simulateShot(PH, me, Math.sin(ang) * v, Math.cos(ang) * v), me, needHole, toss, P);
   };
   const cands = [];
   for (let k = 0; k < D.n; k++) {
+    const T = targets[Math.floor(Math.pow(Math.random(), 1.6) * targets.length)];
+    const base = Math.atan2(T.x - m.x, T.z - m.z), dist = Math.hypot(T.x - m.x, T.z - m.z);
     let ang, pow;
     if (k < D.n * 0.6) { ang = base + (Math.random() - 0.5) * Math.min(0.5, 1.2 / Math.max(dist, 1)); pow = Math.random(); }
-    else { ang = base + (Math.random() - 0.5) * 2.2; pow = 0.3 + Math.random() * 0.7; }  // bank shots off bricks/berm
+    else { ang = base + (Math.random() - 0.5) * 2.2; pow = 0.3 + Math.random() * 0.7; }
     cands.push({ ang, pow, s: evalShot(ang, pow) });
   }
   cands.sort((a, b) => b.s - a.s);
@@ -1400,7 +1745,7 @@ function aiPlan() {
   }
   cands.sort((a, b) => b.s - a.s);
   let best = cands[0];
-  if (D.robust) {   // prefer shots that still work with this bot's own hand-shake
+  if (D.robust) {
     const top = cands.slice(0, 8);
     for (const c of top) {
       let sum = c.s;
@@ -1410,7 +1755,7 @@ function aiPlan() {
     top.sort((a, b) => b.rs - a.rs); best = top[0];
   }
   const pow = clamp(best.pow + gauss() * D.powN, 0.03, 1);
-  return { ang: best.ang + gauss() * D.angN * (0.5 + pow), pow };   // the bot's hand shakes more on hard shots too
+  return { ang: best.ang + gauss() * D.angN * (0.5 + pow), pow };
 }
 function aiTurn() {
   const plan = aiPlan();
@@ -1423,18 +1768,18 @@ function aiTurn() {
    AIM PREVIEW
    ===================================================================== */
 const tmpC = new THREE.Color(), tmpM = new THREE.Matrix4();
-function hidePreview() { dots.count = 0; ghost.visible = false; }
 const GUIDE = {
-  long: { len: 4.5, k: 3, contact: true },     // path + ghost contact + where the other marble goes
-  short: { len: 1.4, k: 0.8, contact: false }, // just the first stretch of the path
+  long: { len: 4.5, k: 3, contact: true },
+  short: { len: 1.4, k: 0.8, contact: false },
   off: { len: 0, k: 0, contact: false },
 };
+function hidePreview() { dots.count = 0; ghost.visible = false; }
 function updatePreview(dir, power) {
   G.aimVis = { dir, power };
   const gd = GUIDE[G.guide] || GUIDE.short;
   if (power < 0.02 || gd.len === 0) { hidePreview(); return; }
   const v = shotSpeed(power), s = G.cur;
-  const res = computePreview(phys, s, dir.x * v, dir.z * v, gd.len + power * gd.k);
+  const res = computePreview(PH, s, dir.x * v, dir.z * v, gd.len + power * gd.k);
   const pts = res.pts, contact = gd.contact ? res.contact : null;
   let n = 0;
   tmpC.setHSL((1 - power) * 0.33, 0.95, 0.55);
@@ -1449,7 +1794,7 @@ function updatePreview(dir, power) {
     ghost.position.set(contact.x, heightAt(contact.x, contact.z) + 0.03, contact.z);
     const l = Math.hypot(contact.ovx, contact.ovz);
     if (l > 0.01) {
-      tmpC.set(STYLES[1 - s].ui);
+      tmpC.set(STYLES[contact.o].ui);
       for (let k = 1; k <= 5 && n < DOTS; k++) {
         const x = contact.ox + (contact.ovx / l) * k * 0.3, z = contact.oz + (contact.ovz / l) * k * 0.3, sc = 1.1 - k * 0.12;
         tmpM.makeScale(sc, sc, sc).setPosition(x, heightAt(x, z) + 0.05, z);
@@ -1469,18 +1814,16 @@ const drag = { active: false, id: null, sx: 0, sy: 0, cx: 0, cy: 0, power: 0, ba
 const pointers = new Map();
 let rotDrag = null;
 const avgX = () => { let s = 0; pointers.forEach((p) => (s += p.x)); return s / Math.max(1, pointers.size); };
-function canAim() { return G.phase === 'aim' && !G.paused && G.players[G.cur] && G.players[G.cur].human; }
+function canAim() { return G.phase === 'aim' && !G.paused && G.players[G.cur] && G.players[G.cur].kind === 'human'; }
 function cancelDrag() { drag.active = false; $('dragsvg').classList.add('hidden'); showPower(0); hidePreview(); G.aimVis = null; }
 function updateAim() {
   const dx = drag.cx - drag.sx, dy = drag.cy - drag.sy, len = Math.hypot(dx, dy);
   drag.power = clamp(len / (Math.min(innerWidth, innerHeight) * 0.36), 0, 1);
   if (len > 2) {
-    // pull back on screen → shoot forward in world (slingshot), relative to camera yaw
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
     drag.base = Math.atan2(-rx * dx + fx * dy, -rz * dx + fz * dy);
   }
   if (drag.base !== null) {
-    // hand wobble: grows with power², so long hard shots need a well-timed release
     const t = performance.now() / 1000;
     const a = drag.base + (Math.sin(t * 2.1) * 0.6 + Math.sin(t * 3.4 + 1.3) * 0.4) * (CFG.swayBase + CFG.swayPow * drag.power * drag.power);
     drag.dir = { x: Math.sin(a), z: Math.cos(a) };
@@ -1514,19 +1857,14 @@ function pointerEnd(e, cancelled) {
   if (drag.active && e.pointerId === drag.id) {
     const p = drag.power, d = drag.dir;
     cancelDrag();
-    if (!cancelled && p > 0.04 && canAim()) { const v = shotSpeed(p); localShoot(d.x * v, d.z * v, p); }
-    else if (G.mode === 'online') Net.send({ t: 'aimEnd' });
+    if (!cancelled && p > 0.04 && canAim()) { const v = shotSpeed(p); fireShot(d.x * v, d.z * v, p); }
+    else if (G.mode === 'online') Net.send({ t: 'aimEnd', seat: G.cur });
   }
-}
-function localShoot(vx, vz, p) {
-  shoot(vx, vz, p);
-  if (G.mode === 'online') Net.send({ t: 'shot', seat: G.cur, vx, vz, p });
 }
 canvas.addEventListener('pointerup', (e) => pointerEnd(e, false));
 canvas.addEventListener('pointercancel', (e) => pointerEnd(e, true));
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('wheel', (e) => { cam.dist = clamp(cam.dist + e.deltaY * 0.004, 3.5, 12); e.preventDefault(); }, { passive: false });
-
 const holdBtn = (id, dir) => {
   const b = $(id);
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.init(); cam.rot = dir; });
@@ -1538,12 +1876,13 @@ $('bMute').onclick = () => { sfx.init(); sfx.setMuted(!sfx.muted); $('bMute').te
 $('bMenu').onclick = () => showMenu(true);
 const keys = {};
 addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
   if (keys[e.code]) return; keys[e.code] = true;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') cam.rot = 1;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') cam.rot = -1;
   if (e.code === 'KeyV') $('bView').click();
   if (e.code === 'KeyM') $('bMute').click();
-  if (e.code === 'Escape' && G.phase !== 'menu') { if ($('menu').classList.contains('hidden')) showMenu(true); else $('bResume').click(); }
+  if (e.code === 'Escape' && G.phase !== 'menu') { if ($('menu').classList.contains('hidden')) showMenu(true); else if (!$('bResume').classList.contains('hidden')) $('bResume').click(); }
 });
 addEventListener('keyup', (e) => {
   keys[e.code] = false;
@@ -1552,39 +1891,52 @@ addEventListener('keyup', (e) => {
 });
 
 /* ---------- menu ---------- */
+$('deco').innerHTML = STYLES.map((s, i) => `<i class="ball" style="${ballStyle(i)};animation-delay:${i * 0.25}s"></i>`).join('');
+try { $('nameIn').value = localStorage.getItem('chora-name') || ''; } catch (_) {}
+$('nameIn').addEventListener('change', () => { try { localStorage.setItem('chora-name', myName()); } catch (_) {} });
 document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  const key = seg.dataset.key;
+  let val = b.dataset.v;
+  if (key === 'n' || key === 'target') val = +val;
+  if (key === 'n' && Net.role === 'host' && !Net.started && val < Net.lobby.length) { toast('এত জন আগেই যোগ দিয়েছে', `${Net.lobby.length} players already joined`); return; }
   seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-  G[seg.dataset.key] = b.dataset.v;
-  if (seg.dataset.key === 'mode') applyModeUI();
+  G[key] = val;
+  if (key === 'mode') applyModeUI();
+  if (key === 'n' && G.phase === 'menu') menuN = val;
+  if (Net.role === 'host' && !Net.started) Net.broadcastLobby();
   sfx.init(); sfx.ui();
 }));
-function applyModeUI() {
-  $('diffRow').style.display = G.mode === 'ai' ? '' : 'none';
-  $('onlineRow').classList.toggle('hidden', G.mode !== 'online');
-  $('bPlay').classList.toggle('hidden', G.mode === 'online');
-  if (G.mode !== 'online' && Net.peer) { Net.close(); setNet(''); }
-}
 function selectSeg(key, val) {
-  document.querySelectorAll(`.seg[data-key="${key}"] button`).forEach((x) => x.classList.toggle('on', x.dataset.v === val));
+  document.querySelectorAll(`.seg[data-key="${key}"] button`).forEach((x) => x.classList.toggle('on', x.dataset.v === String(val)));
   G[key] = val;
 }
-function readOptions() { G.khopRule = $('optKhop').checked; G.voice = $('optVoice').checked; }
-$('bPlay').onclick = () => { sfx.init(); readOptions(); newGame(); };
+function applyModeUI() {
+  const on = G.mode === 'online';
+  $('onlineRow').classList.toggle('hidden', !on);
+  $('bPlay').classList.toggle('hidden', on);
+  $('botFillTg').classList.toggle('hidden', !on);
+  $('nameRow').classList.toggle('hidden', G.mode === 'pvp');
+  $('nLabel').textContent = on ? 'রুমের আসন · Room size (2–7)' : G.mode === 'ai' ? 'খেলোয়াড় · Players (you + bots)' : 'খেলোয়াড় · Players';
+  $('diffRow').style.display = G.mode === 'ai' || (on && G.botFill) ? '' : 'none';
+  if (!on && Net.peer) { Net.close(); setNet(''); }
+}
+$('optBotFill').addEventListener('change', () => { G.botFill = $('optBotFill').checked; applyModeUI(); if (Net.role === 'host' && !Net.started) Net.broadcastLobby(); });
+function readOptions() { G.khopRule = $('optKhop').checked; G.voice = $('optVoice').checked; G.wear = $('optWear').checked; G.botFill = $('optBotFill').checked; }
+$('bPlay').onclick = () => { sfx.init(); readOptions(); try { localStorage.setItem('chora-name', myName()); } catch (_) {} G.mode = G.mode === 'online' ? 'ai' : G.mode; newGame(localRoster()); };
 $('bResume').onclick = () => {
-  sfx.init(); readOptions();
-  G.players.forEach((p) => { if (!G.khopRule) p.needKhop = false; });
+  sfx.init(); G.voice = $('optVoice').checked;
   $('menu').classList.add('hidden'); G.paused = false; updateHUD();
 };
 $('bAgain').onclick = () => {
   sfx.init();
   if (G.mode === 'online') {
-    if (!Net.conn) return showMenu(false);
-    if (Net.seat === 0) startOnline();
-    else { Net.send({ t: 'rematch' }); toast('হোস্টকে জানানো হলো…', 'Asking the host for a rematch'); }
+    if (Net.role === 'host') hostRematch();
+    else if (Net.conn) { Net.toHost({ t: 'rematch' }); toast('হোস্টকে জানানো হলো…', 'Asking the host for a rematch'); }
+    else showMenu(false);
     return;
   }
-  newGame();
+  newGame(localRoster());
 };
 $('bToMenu').onclick = () => showMenu(false);
 function showMenu(resume) {
@@ -1592,21 +1944,20 @@ function showMenu(resume) {
   const inGame = resume && G.players.length && G.phase !== 'over' && G.phase !== 'menu';
   $('bResume').classList.toggle('hidden', !inGame);
   $('menu').classList.remove('hidden'); $('win').classList.add('hidden');
-  if (inGame) { if (G.mode !== 'online') G.paused = true; }   // an online game keeps running
-  else {
-    G.token++; G.phase = 'menu'; $('hud').classList.add('hidden'); hidePreview();
-    if (G.mode === 'online' && Net.conn) { Net.close(); setNet('খেলা ছেড়ে দিয়েছ · You left the room'); }
-  }
+  if (inGame) { if (G.mode !== 'online') G.paused = true; return; }   // online games keep running
+  G.token++; G.phase = 'menu'; $('hud').classList.add('hidden'); hidePreview(); hideTossBoard();
+  if (G.mode === 'online' && Net.peer) { Net.close(); setNet('খেলা ছেড়ে দিয়েছ · You left the room'); }
+  menuN = G.n; decorate();
 }
 
 /* =====================================================================
-   ONLINE (peer-to-peer WebRTC via PeerJS — works on any static host)
-   Host = seat 0 = referee. Shots travel as {vx, vz}; both sides run the
-   same deterministic physics; the host then sends the settled state.
+   ONLINE — star topology over WebRTC (PeerJS). Host = seat 0 = referee.
+   Guests talk only to the host; the host relays shots/aim to everyone,
+   runs the bots, resolves every shot and broadcasts the settled state.
    ===================================================================== */
 const PEER_PREFIX = 'chora-mrbl-';
 const Net = {
-  peer: null, conn: null, seat: -1, code: '',
+  peer: null, role: null, conns: new Map(), conn: null, seat: -1, code: '', lobby: [], started: false, roster: null,
   async load() {
     if (window.Peer) return;
     await new Promise((res, rej) => {
@@ -1628,132 +1979,223 @@ const Net = {
   async host() {
     await this.load(); this.close();
     const code = this.genCode(), peer = new Peer(PEER_PREFIX + code, this.opts());
-    this.peer = peer; this.seat = 0;
-    peer.on('open', () => { this.code = code; showHostInfo(code); });
+    this.peer = peer; this.role = 'host'; this.seat = 0; this.started = false;
+    this.lobby = [{ seat: 0, name: myName() || 'হোস্ট' }];
+    peer.on('open', () => { if (this.peer === peer) { this.code = code; renderLobby(); } });
     peer.on('connection', (c) => {
-      if (this.conn && this.conn.open) { c.on('open', () => { c.send({ t: 'full' }); setTimeout(() => c.close(), 400); }); return; }
-      this.attach(c);
+      c.on('open', () => {
+        if (this.peer !== peer) { c.close(); return; }
+        if (this.started) { c.send({ t: 'started' }); setTimeout(() => c.close(), 400); return; }
+        if (this.lobby.length >= G.n) { c.send({ t: 'full' }); setTimeout(() => c.close(), 400); return; }
+        let seat = 1; while (this.lobby.some((l) => l.seat === seat)) seat++;
+        c.__seat = seat; this.conns.set(seat, c);
+        this.lobby.push({ seat, name: `খেলোয়াড় ${toBn(seat + 1)}` }); this.lobby.sort((a, b) => a.seat - b.seat);
+        c.send({ t: 'welcome', seat });
+        this.broadcastLobby();
+      });
+      c.on('data', (d) => { if (this.conns.get(c.__seat) === c) onHostMsg(c.__seat, d); });
+      const gone = () => { if (this.conns.get(c.__seat) === c) onGuestLeft(c.__seat); };
+      c.on('close', gone); c.on('error', gone);
     });
     peer.on('error', (e) => {
       if (this.peer !== peer) return;
       if (e.type === 'unavailable-id') { this.host(); return; }
-      setNet('❌ সংযোগ সমস্যা · Connection error: ' + e.type);
+      if (e.type === 'peer-unavailable') return;
+      setNet('❌ সংযোগ সমস্যা · Connection error: ' + esc(e.type));
     });
   },
   async join(code) {
     await this.load(); this.close();
     const peer = new Peer(this.opts());
-    this.peer = peer; this.seat = 1;
+    this.peer = peer; this.role = 'guest'; this.seat = -1;
     peer.on('open', () => {
       const c = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
-      this.attach(c);
+      this.conn = c;
+      c.on('open', () => { if (this.conn === c) { c.send({ t: 'hello', name: myName() }); setNet('<span class="spin">⏳</span> যুক্ত হয়েছে · Connected — waiting for the host…'); } });
+      c.on('data', (d) => { if (this.conn === c) onGuestMsg(d); });
+      const lost = () => { if (this.conn === c) onHostLost(); };
+      c.on('close', lost); c.on('error', lost);
       setTimeout(() => { if (this.conn === c && !c.open) setNet('❌ যুক্ত হওয়া গেল না · Could not connect (network may block peer-to-peer). Try another network / mobile data.'); }, 15000);
     });
     peer.on('error', (e) => {
       if (this.peer !== peer) return;
-      setNet(e.type === 'peer-unavailable' ? '❌ এই কোডে কোনো রুম নেই · No room with that code' : '❌ সংযোগ সমস্যা · Connection error: ' + e.type);
+      setNet(e.type === 'peer-unavailable' ? '❌ এই কোডে কোনো রুম নেই · No room with that code' : '❌ সংযোগ সমস্যা · Connection error: ' + esc(e.type));
     });
   },
-  attach(c) {
-    this.conn = c;
-    c.on('open', () => {
-      if (this.conn !== c) return;
-      if (this.seat === 0) startOnline();
-      else setNet('<span class="spin">⏳</span> যুক্ত হয়েছে, খেলা শুরু হচ্ছে… · Connected, starting…');
-    });
-    c.on('data', (d) => { if (this.conn === c) onNet(d); });
-    c.on('close', () => { if (this.conn === c) onNetClose(); });
-    c.on('error', () => { if (this.conn === c) onNetClose(); });
-  },
-  send(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (_) {} },
+  broadcast(m, except = -1) { for (const [s, c] of this.conns) if (s !== except && c.open) { try { c.send(m); } catch (_) {} } },
+  toHost(m) { try { if (this.conn && this.conn.open) this.conn.send(m); } catch (_) {} },
+  send(m) { if (this.role === 'host') this.broadcast(m); else if (this.role === 'guest') this.toHost(m); },
+  broadcastLobby() { this.broadcast({ t: 'lobby', lobby: this.lobby, size: G.n, botFill: G.botFill }); renderLobby(); },
   close() {
-    const c = this.conn, p = this.peer;
-    this.conn = null; this.peer = null;
+    const cs = [...this.conns.values()], c = this.conn, p = this.peer;
+    this.conns = new Map(); this.conn = null; this.peer = null; this.role = null; this.lobby = []; this.started = false; this.roster = null;
+    for (const x of cs) { try { x.close(); } catch (_) {} }
     try { if (c) c.close(); } catch (_) {}
     try { if (p) p.destroy(); } catch (_) {}
   },
 };
 function setNet(html) { $('netStatus').innerHTML = html; }
-function showHostInfo(code) {
-  const link = `${location.origin}${location.pathname}?room=${code}`;
-  setNet(`<div>বন্ধুকে কোড বা লিংক পাঠাও · Send this to your friend</div><div class="code">${code}</div>
-    <div class="link">${link}</div><button class="ghost" id="bShare">🔗 লিংক শেয়ার · Share link</button>
-    <div style="margin-top:8px"><span class="spin">⏳</span> বন্ধুর অপেক্ষায়… · Waiting for your friend</div>`);
-  $('netStatus').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  $('bShare').onclick = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: 'ছড়া মার্বেল', text: `চলো মার্বেল খেলি! Room code: ${code}`, url: link });
-      else { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে', 'Link copied'); }
-    } catch (_) {}
-  };
+function lobbyChips() {
+  const size = G.n, chips = [];
+  for (let s = 0; s < size; s++) {
+    const L = Net.lobby.find((l) => l.seat === s);
+    chips.push(L ? `<span><i class="ball" style="${ballStyle(s)}"></i>${esc(L.name)}${s === Net.seat ? ' (তুমি)' : ''}</span>`
+      : `<span class="empty"><i class="ball" style="${ballStyle(s)}"></i>${G.botFill ? '🤖 বট' : 'খালি · empty'}</span>`);
+  }
+  return `<div class="lobby">${chips.join('')}</div>`;
 }
-function startOnline() {
-  G.mode = 'online'; readOptions(); newGame();
-  Net.send({ t: 'start', khopRule: G.khopRule, guide: G.guide });
-}
-function onNet(d) {
-  if (!d || typeof d !== 'object') return;
-  switch (d.t) {
-    case 'start':
-      if (Net.seat === 1) { G.mode = 'online'; G.khopRule = !!d.khopRule; G.guide = GUIDE[d.guide] ? d.guide : 'short'; newGame(); }
-      break;
-    case 'aim': {
-      const p = clamp(+d.p || 0, 0, 1), x = +d.x, z = +d.z;
-      if (G.phase === 'remote' && isFinite(x) && isFinite(z)) { updatePreview({ x, z }, p); showPower(p); }
-      break;
-    }
-    case 'aimEnd':
-      if (G.phase === 'remote') { hidePreview(); showPower(0); G.aimVis = null; }
-      break;
-    case 'shot': {
-      const vx = +d.vx, vz = +d.vz;
-      if (G.phase !== 'remote' || d.seat !== G.cur || !isFinite(vx) || !isFinite(vz) || Math.hypot(vx, vz) > CFG.maxShot + 1e-6) return;
-      shoot(vx, vz, clamp(+d.p || 0.5, 0, 1));
-      break;
-    }
-    case 'turn':
-      if (Net.seat === 1) { applyState(d.state); startTurn(!!d.newPlayer); if (Array.isArray(d.msg)) toast(String(d.msg[0]), String(d.msg[1] || '')); }
-      break;
-    case 'over':
-      if (Net.seat === 1) { applyState(d.state); endGame(d.w === 1 ? 1 : 0); }
-      break;
-    case 'rematch':
-      if (Net.seat === 0) startOnline();
-      break;
-    case 'full':
-      setNet('❌ রুম ভর্তি · That room is already full');
-      break;
+function renderLobby() {
+  if (Net.role === 'host') {
+    if (!Net.code) return;
+    const link = `${location.origin}${location.pathname}?room=${Net.code}`;
+    const humans = Net.lobby.length, total = G.botFill ? G.n : humans, can = total >= 2 && humans >= 1;
+    setNet(`<div>বন্ধুদের কোড বা লিংক পাঠাও · Send this to your friends</div><div class="code">${Net.code}</div>
+      <div class="link">${esc(link)}</div><button class="ghost" id="bShare">🔗 লিংক শেয়ার · Share link</button>
+      ${lobbyChips()}<div>${toBn(humans)} / ${toBn(G.n)} যোগ দিয়েছে · joined</div>
+      <button class="play small" id="bStart" ${can ? '' : 'disabled'}>▶ খেলা শুরু · Start (${toBn(total)} জন)</button>`);
+    $('bShare').onclick = async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: 'ছড়া মার্বেল', text: `চলো মার্বেল খেলি! Room code: ${Net.code}`, url: link });
+        else { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে', 'Link copied'); }
+      } catch (_) {}
+    };
+    $('bStart').onclick = () => { sfx.init(); hostStart(); };
+  } else if (Net.role === 'guest') {
+    setNet(`<div>✅ রুমে আছো · You're in the room</div>${lobbyChips()}<div><span class="spin">⏳</span> হোস্ট খেলা শুরু করবে… · Waiting for the host to start</div>`);
   }
 }
-function onNetClose() {
+function hostStart() {
+  readOptions();
+  const humans = [...Net.lobby].sort((a, b) => a.seat - b.seat);
+  const n = G.botFill ? Math.max(G.n, humans.length) : humans.length;
+  if (n < 2) { toast('অন্তত ২ জন লাগবে', 'Need at least 2 players'); return; }
+  const roster = humans.map((L) => ({ name: L.name, type: 'human', from: L.seat }));
+  while (roster.length < n) roster.push({ name: `বট ${toBn(roster.length)}`, type: 'bot' });
+  // re-number guest seats so the roster is 0..n-1
+  const conns = new Map();
+  roster.forEach((r, ns) => { if (r.type === 'human' && r.from !== 0) { const c = Net.conns.get(r.from); if (c) { c.__seat = ns; conns.set(ns, c); } } });
+  Net.conns = conns; Net.started = true;
+  Net.roster = roster.map((r) => ({ name: r.name, type: r.type }));
+  launchOnline();
+}
+function hostRematch() {
+  if (!Net.roster) return;
+  // players who left stay as bots
+  Net.roster = Net.roster.map((r, i) => ({ name: r.name, type: i === 0 || Net.conns.has(i) ? r.type : 'bot' }));
+  launchOnline();
+}
+function launchOnline() {
+  const cfg = { khopRule: G.khopRule, wear: G.wear, guide: G.guide, target: G.target, difficulty: G.difficulty };
+  for (const [s, c] of Net.conns) { try { c.send({ t: 'start', cfg, roster: Net.roster, seat: s }); } catch (_) {} }
+  startOnlineLocal(cfg, Net.roster, 0);
+}
+function startOnlineLocal(cfg, roster, mySeat) {
+  G.mode = 'online';
+  G.khopRule = !!cfg.khopRule; G.wear = cfg.wear !== false; G.guide = GUIDE[cfg.guide] ? cfg.guide : 'short';
+  G.target = cfg.target === 15 ? 15 : 20; G.difficulty = DIFF[cfg.difficulty] ? cfg.difficulty : 'normal';
+  Net.seat = mySeat;
+  const rs = roster.slice(0, MAXP).map((r, i) => ({
+    name: cleanName(r.name) || `খেলোয়াড় ${toBn(i + 1)}`, en: cleanName(r.name) || `Player ${i + 1}`,
+    kind: i === mySeat ? 'human' : (r.type === 'bot' && Net.role === 'host') ? 'ai' : 'remote', me: i === mySeat, bot: r.type === 'bot',
+  }));
+  newGame(rs);
+}
+const validShot = (d) => { const vx = +d.vx, vz = +d.vz; return isFinite(vx) && isFinite(vz) && Math.hypot(vx, vz) <= CFG.maxShot + 1e-6 ? { vx, vz, p: clamp(+d.p || 0.5, 0, 1) } : null; };
+function remoteAim(d) {
+  const p = clamp(+d.p || 0, 0, 1), x = +d.x, z = +d.z;
+  if (isFinite(x) && isFinite(z)) { updatePreview({ x, z }, p); showPower(p); }
+}
+function onHostMsg(seat, d) {
+  if (!d || typeof d !== 'object') return;
+  switch (d.t) {
+    case 'hello': {
+      const L = Net.lobby.find((l) => l.seat === seat);
+      if (L && !Net.started) { L.name = cleanName(d.name) || L.name; Net.broadcastLobby(); }
+      break;
+    }
+    case 'aim': if (G.phase === 'remote' && G.cur === seat) { remoteAim(d); Net.broadcast({ t: 'aim', seat, x: +d.x, z: +d.z, p: +d.p }, seat); } break;
+    case 'aimEnd': if (G.phase === 'remote' && G.cur === seat) { hidePreview(); showPower(0); G.aimVis = null; Net.broadcast({ t: 'aimEnd', seat }, seat); } break;
+    case 'shot': {
+      const v = validShot(d);
+      if (!v || G.phase !== 'remote' || G.cur !== seat) return;
+      shoot(v.vx, v.vz, v.p);
+      Net.broadcast({ t: 'shot', seat, vx: v.vx, vz: v.vz, p: v.p }, seat);
+      break;
+    }
+    case 'rematch': if (G.phase === 'over') hostRematch(); break;
+  }
+}
+function onGuestLeft(seat) {
+  Net.conns.delete(seat);
+  if (!Net.started) { Net.lobby = Net.lobby.filter((l) => l.seat !== seat); Net.broadcastLobby(); return; }
+  const p = G.players[seat]; if (!p) return;
+  p.kind = 'ai'; p.left = true;
+  toast(`${p.name} চলে গেছে`, 'left — a bot takes over');
+  Net.broadcast({ t: 'left', seat });
+  updateHUD();
+  if (G.cur === seat && G.phase === 'remote') startTurn(false);   // the bot takes this turn
+}
+function onGuestMsg(d) {
+  if (!d || typeof d !== 'object') return;
+  switch (d.t) {
+    case 'welcome': Net.seat = d.seat | 0; break;
+    case 'lobby':
+      if (Array.isArray(d.lobby)) Net.lobby = d.lobby.map((l) => ({ seat: l.seat | 0, name: cleanName(l.name) }));
+      G.n = clamp(d.size | 0, 2, MAXP); G.botFill = !!d.botFill; renderLobby();
+      break;
+    case 'start': if (Array.isArray(d.roster) && d.roster.length >= 2) startOnlineLocal(d.cfg || {}, d.roster, d.seat | 0); break;
+    case 'aim': if (G.phase === 'remote' && d.seat === G.cur) remoteAim(d); break;
+    case 'aimEnd': if (G.phase === 'remote' && d.seat === G.cur) { hidePreview(); showPower(0); G.aimVis = null; } break;
+    case 'shot': { const v = validShot(d); if (v && G.phase === 'remote' && d.seat === G.cur) shoot(v.vx, v.vz, v.p); break; }
+    case 'turn':
+      hideTossBoard(); applyState(d.state); startTurn(!!d.newPlayer);
+      if (Array.isArray(d.msg)) toast(String(d.msg[0]), String(d.msg[1] || ''));
+      if (d.newPlayer && G.stage === 'main' && G.players[G.cur].kind !== 'human') {} // HUD shows whose turn
+      break;
+    case 'tossResult':
+      if (Array.isArray(d.ranking)) {
+        const rank = d.ranking.filter((r) => r && r.i >= 0 && r.i < G.n).map((r) => ({ i: r.i | 0, d: +r.d || 0 }));
+        rank.forEach((r) => { G.players[r.i].toss = r.d; });
+        G.phase = 'tossResult'; showTossBoard(rank);
+      }
+      break;
+    case 'over': applyState(d.state); endGame(clamp(d.w | 0, 0, G.n - 1)); break;
+    case 'left': { const p = G.players[d.seat | 0]; if (p) { p.left = true; toast(`${p.name} চলে গেছে`, 'left — a bot takes over'); updateHUD(); } break; }
+    case 'full': setNet('❌ রুম ভর্তি · That room is full'); Net.close(); break;
+    case 'started': setNet('❌ খেলা আগেই শুরু হয়ে গেছে · That game already started'); Net.close(); break;
+  }
+}
+function onHostLost() {
+  const playing = G.mode === 'online' && G.phase !== 'menu';
   Net.close();
-  setNet('সংযোগ বিচ্ছিন্ন · Disconnected — create or join a room again');
-  if (G.mode !== 'online' || G.phase === 'menu') return;
-  toast('বন্ধু বিচ্ছিন্ন হয়েছে', 'Your friend disconnected');
+  setNet('সংযোগ বিচ্ছিন্ন · Disconnected from the host');
+  if (!playing) return;
+  toast('হোস্ট চলে গেছে', 'The host left the game');
   const tok = G.token;
   setTimeout(() => { if (G.token === tok) showMenu(false); }, 1800);
 }
 $('bHost').onclick = async () => {
-  sfx.init(); readOptions();
+  sfx.init(); readOptions(); try { localStorage.setItem('chora-name', myName()); } catch (_) {}
   setNet('<span class="spin">⏳</span> রুম খোলা হচ্ছে… · Creating room');
-  try { await Net.host(); } catch (e) { setNet('❌ ' + e.message); }
+  try { await Net.host(); } catch (e) { setNet('❌ ' + esc(e.message)); }
 };
 $('bJoin').onclick = async () => {
-  sfx.init();
+  sfx.init(); try { localStorage.setItem('chora-name', myName()); } catch (_) {}
   const code = $('roomIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length < 4) { setNet('রুম কোড লেখো · Enter the room code'); return; }
   setNet('<span class="spin">⏳</span> যুক্ত হচ্ছে… · Connecting');
-  try { await Net.join(code); } catch (e) { setNet('❌ ' + e.message); }
+  try { await Net.join(code); } catch (e) { setNet('❌ ' + esc(e.message)); }
 };
-$('roomIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('bJoin').click(); });
+$('roomIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bJoin').click(); });
 {
   const q = new URLSearchParams(location.search).get('room');
   if (q) {
     selectSeg('mode', 'online'); applyModeUI();
     $('roomIn').value = q.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-    setNet('বন্ধুর রুম কোড পাওয়া গেছে — <b>যোগ দাও</b> চাপো · Tap <b>Join</b> to play');
+    setNet('বন্ধুর রুম কোড পাওয়া গেছে — নাম লিখে <b>যোগ দাও</b> চাপো · Enter your name and tap <b>Join</b>');
   }
 }
+applyModeUI();
 
 /* =====================================================================
    PER-FRAME UPDATE
@@ -1761,32 +2203,33 @@ $('roomIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key 
 const evBuf = [];
 const _axis = new THREE.Vector3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _f = new THREE.Vector3();
 const LIGHT_XZ = new THREE.Vector2(-SUN_DIR.x, -SUN_DIR.z).normalize();
-
 function updateMarbles(dt) {
   let rollLevel = 0, inBowl = false;
-  for (let i = 0; i < 2; i++) {
+  const shown = G.phase === 'menu' ? menuN : G.n;
+  for (let i = 0; i < MAXP; i++) {
     const m = phys[i], v = vis[i], M = marbleMeshes[i];
+    if (i >= shown || v.mode === 'hidden') { M.outer.visible = false; M.caustic.visible = false; continue; }
+    M.outer.visible = true; M.caustic.visible = true;
     let tx, ty, tz;
-    if (v.anim) {
+    if (v.mode === 'hand') { tx = m.x; tz = m.z; ty = CFG.R + heightAt(tx, tz); }
+    else if (v.anim) {
       v.anim.t += dt; const k = Math.min(1, v.anim.t / v.anim.dur);
       tx = lerp(v.anim.fx, m.x, k); tz = lerp(v.anim.fz, m.z, k);
       ty = lerp(v.anim.fy, CFG.R + heightAt(m.x, m.z), k) + Math.sin(k * Math.PI) * (v.anim.hop ?? 0.7);
       if (k >= 1) v.anim = null;
     } else if (m.cap) {
-      const k = 1 - Math.exp(-dt * 8);
-      tx = lerp(v.x, 0, k); tz = lerp(v.z, 0, k); ty = lerp(v.y, -CFG.holeDepth + CFG.R * 0.95, k);
+      const k = 1 - Math.exp(-dt * 8), o = capOffset(i);
+      tx = lerp(v.x, o.x, k); tz = lerp(v.z, o.z, k); ty = lerp(v.y, -CFG.holeDepth + CFG.R * 0.95, k);
     } else { tx = m.x; tz = m.z; ty = CFG.R + heightAt(m.x, m.z); }
-    // rolling rotation from actual displacement (no slipping)
     const dx = tx - v.x, dz = tz - v.z, dist = Math.sqrt(dx * dx + dz * dz);
-    if (dist > 1e-5 && dist < 2) { _axis.set(dz, 0, -dx).normalize(); _q.setFromAxisAngle(_axis, dist / CFG.R); M.spin.quaternion.premultiply(_q); }
+    if (dist > 1e-5 && dist < 2 && v.mode === 'field') { _axis.set(dz, 0, -dx).normalize(); _q.setFromAxisAngle(_axis, dist / CFG.R); M.spin.quaternion.premultiply(_q); }
     v.x = tx; v.y = ty; v.z = tz;
     let ox = 0, oz = 0;
     if (G.aimVis && i === G.cur && (G.phase === 'aim' || G.phase === 'aiAim' || G.phase === 'remote')) { ox = -G.aimVis.dir.x * G.aimVis.power * 0.12; oz = -G.aimVis.dir.z * G.aimVis.power * 0.12; }
     M.outer.position.set(tx + ox, ty, tz + oz);
     M.caustic.position.set(tx + ox + LIGHT_XZ.x * CFG.R * 0.85, Math.max(heightAt(tx, tz), ty - CFG.R) + 0.012, tz + oz + LIGHT_XZ.y * CFG.R * 0.85);
-    // dust while rolling
     const sp = Math.hypot(m.vx, m.vz);
-    if (!m.cap && !v.anim && sp > 0.5) {
+    if (v.mode === 'field' && !m.cap && !m.out && !v.anim && sp > 0.5) {
       rollLevel += sp / 9;
       if (Math.hypot(m.x, m.z) < CFG.holeR) inBowl = true;
       v.dust += sp * dt * 7;
@@ -1801,17 +2244,16 @@ function updateMarbles(dt) {
   }
   sfx.setRoll(G.phase === 'rolling' && !G.paused ? rollLevel : 0, inBowl);
 }
-
 function updateCamera(dt) {
   if (cam.rot) { cam.yaw += cam.rot * 1.7 * dt; cam.auto = false; }
   else if (cam.auto) cam.yaw = lerpAngle(cam.yaw, cam.yawTarget, 1 - Math.exp(-dt * 3.5));
   const portrait = innerHeight > innerWidth;
-  // focus target
-  if (G.phase === 'menu' || G.phase === 'over') _v.set(0, 0, 0);
+  const wide = G.phase === 'menu' || G.phase === 'over' || G.phase === 'tossResult';
+  if (wide) _v.set(0, 0, 0);
   else if (G.phase === 'rolling' || G.phase === 'resolve') {
     let wx = 0, wz = 0, ws = 0;
-    for (let i = 0; i < 2; i++) { const w = 0.15 + Math.hypot(phys[i].vx, phys[i].vz); wx += vis[i].x * w; wz += vis[i].z * w; ws += w; }
-    _v.set(wx / ws, 0, wz / ws);
+    for (let i = 0; i < G.n; i++) { if (vis[i].mode !== 'field') continue; const w = 0.05 + Math.hypot(phys[i].vx, phys[i].vz) + (i === G.cur ? 0.3 : 0); wx += vis[i].x * w; wz += vis[i].z * w; ws += w; }
+    if (ws > 0) _v.set(wx / ws, 0, wz / ws); else _v.set(vis[G.cur].x, 0, vis[G.cur].z);
   } else _v.set(vis[G.cur].x, 0, vis[G.cur].z);
   cam.focus.lerp(_v, 1 - Math.exp(-dt * (G.phase === 'rolling' ? 3 : 5)));
   _f.set(Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
@@ -1819,17 +2261,14 @@ function updateCamera(dt) {
   if (G.phase === 'menu' || G.phase === 'over') {
     cam.yaw += dt * 0.07; cam.auto = false;
     desired = _v.clone().addScaledVector(_f, -(portrait ? 21 : 16)).add(new THREE.Vector3(0, portrait ? 10 : 7, 0));
-    look = new THREE.Vector3(0, 0, 0);
-    setShadowSize(16);
-  } else if (cam.overview) {
+    look = new THREE.Vector3(0, 0, 0); setShadowSize(16);
+  } else if (cam.overview || G.phase === 'tossResult') {
     desired = new THREE.Vector3().addScaledVector(_f, -9 * (portrait ? 1.4 : 1)).add(new THREE.Vector3(0, 21 * (portrait ? 1.4 : 1), 0));
-    look = _f.clone().multiplyScalar(1.5);
-    setShadowSize(16);
+    look = _f.clone().multiplyScalar(1.5); setShadowSize(16);
   } else {
     const dist = cam.dist * (portrait ? 1.35 : 1) * (G.phase === 'rolling' || G.phase === 'resolve' ? 1.25 : 1);
     desired = cam.focus.clone().addScaledVector(_f, -dist); desired.y = dist * 0.62;
-    look = cam.focus.clone().addScaledVector(_f, 2.4);
-    setShadowSize(10);
+    look = cam.focus.clone().addScaledVector(_f, 2.4); setShadowSize(10);
   }
   cam.pos.lerp(desired, 1 - Math.exp(-dt * 4));
   cam.look.lerp(look, 1 - Math.exp(-dt * 5));
@@ -1841,24 +2280,29 @@ function updateCamera(dt) {
   }
   camera.lookAt(cam.look);
   sky.position.copy(camera.position);
-  const sf = cam.overview || G.phase === 'menu' || G.phase === 'over' ? _v.set(0, 0, 0) : cam.focus;
+  const sf = cam.overview || wide ? _v.set(0, 0, 0) : cam.focus;
   sun.target.position.copy(sf); sun.position.copy(sf).addScaledVector(SUN_DIR, 40);
 }
-
 function updateDecals(t) {
-  const show = (G.phase === 'aim' || G.phase === 'aiThink' || G.phase === 'aiAim' || G.phase === 'remote') && !G.paused;
-  activeRing.visible = show;
+  const show = (G.phase === 'aim' || G.phase === 'aiThink' || G.phase === 'aiAim' || G.phase === 'remote') && !G.paused && vis[G.cur].mode === 'field';
+  activeRing.visible = hpBack.visible = hpArc.visible = show;
   if (show) {
-    const v = vis[G.cur];
-    activeRing.position.set(v.x, heightAt(v.x, v.z) + 0.015, v.z);
+    const v = vis[G.cur], y = heightAt(v.x, v.z) + 0.015;
+    activeRing.position.set(v.x, y, v.z); hpBack.position.set(v.x, y, v.z); hpArc.position.set(v.x, y + 0.002, v.z);
     activeRing.material.color.set(STYLES[G.cur].ui);
-    const s = 1 + Math.sin(t * 5) * 0.08; activeRing.scale.set(s, s, s);
+    const s = 1 + Math.sin(t * 5) * 0.06; activeRing.scale.set(s, s, s);
+    const hp = Math.round(Math.max(0, G.players[G.cur].hp)), key = G.cur + ':' + hp;
+    if (key !== hpArcKey) {
+      hpArcKey = key;
+      hpArc.geometry.dispose();
+      hpArc.geometry = new THREE.RingGeometry(CFG.R * 1.7, CFG.R * 1.92, 48, 1, Math.PI / 2, Math.max(0.02, hp / 100) * TAU);
+      hpArc.material.color.setHSL((hp / 100) * 0.33, 0.85, 0.5);
+    }
   }
   const p = G.players[G.cur];
-  const needK = show && p && G.khopRule && p.needKhop;
-  holeRing.material.opacity = needK ? 0.45 + Math.sin(t * 6) * 0.35 : 0;
+  const wantHole = show && p && (G.stage === 'toss' || (G.khopRule && p.needKhop));
+  holeRing.material.opacity = wantHole ? 0.45 + Math.sin(t * 6) * 0.35 : 0;
 }
-
 let last = performance.now(), lastAimSend = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1868,33 +2312,36 @@ function frame(now) {
     if (G.phase === 'rolling') {
       G.acc += dt; let n = 0;
       while (G.acc >= CFG.dt && n < 12) {
-        evBuf.length = 0; physStep(phys, CFG.dt, evBuf);
+        evBuf.length = 0; physStep(PH, CFG.dt, evBuf);
         for (const e of evBuf) handleEvent(e);
         G.acc -= CFG.dt; n++;
       }
       if (n >= 12) G.acc = 0;
       G.shot.t += dt;
-      if (G.shot.t > 25) phys.forEach((m) => { if (!m.cap) { m.vx = m.vz = 0; if (Math.hypot(m.x, m.z) < CFG.holeR) m.cap = true; } });
-      if (isRest(phys)) { G.shot.settle += dt; if (G.shot.settle > 0.3) onSettled(); } else G.shot.settle = 0;
+      if (G.shot.t > 25) PH.forEach((m) => { if (!m.cap && !m.out) { m.vx = m.vz = 0; if (Math.hypot(m.x, m.z) < CFG.holeR) m.cap = true; } });
+      if (isRest(PH)) { G.shot.settle += dt; if (G.shot.settle > 0.3) onSettled(); } else G.shot.settle = 0;
     } else if (G.phase === 'aim' && drag.active) {
       updateAim();
-      if (G.mode === 'online' && now - lastAimSend > 80) { lastAimSend = now; Net.send({ t: 'aim', x: drag.dir.x, z: drag.dir.z, p: drag.power }); }
+      if (G.mode === 'online' && now - lastAimSend > 80) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: drag.dir.x, z: drag.dir.z, p: drag.power }); }
     } else if (G.phase === 'aiAim') {
       const a = G.ai; a.t += dt;
       const k = clamp((a.t - 0.5) / 0.9, 0, 1), p = a.pow * (1 - Math.pow(1 - k, 3));
       showPower(k > 0 ? p : 0);
-      if (k > 0) updatePreview({ x: Math.sin(a.ang), z: Math.cos(a.ang) }, p);
-      if (a.t > 1.75) { const v = shotSpeed(a.pow); shoot(Math.sin(a.ang) * v, Math.cos(a.ang) * v, a.pow); }
+      if (k > 0) {
+        const dir = { x: Math.sin(a.ang), z: Math.cos(a.ang) };
+        updatePreview(dir, p);
+        if (G.mode === 'online' && now - lastAimSend > 100) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: dir.x, z: dir.z, p }); }
+      }
+      if (a.t > 1.75) { const v = shotSpeed(a.pow); fireShot(Math.sin(a.ang) * v, Math.cos(a.ang) * v, a.pow); }
     }
   }
   updateMarbles(dt);
   updateCamera(dt);
   updateDecals(t);
-  dust.update(dt); sparks.update(dt);
+  dust.update(dt); sparks.update(dt); shards.update(dt);
   flash.intensity *= Math.exp(-dt * 14);
   renderer.render(scene, camera);
 }
-
 function onResize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h);
@@ -1904,10 +2351,11 @@ function onResize() {
 }
 addEventListener('resize', onResize);
 onResize();
+decorate();
 requestAnimationFrame(frame);
 
-// tiny debug hook for automated testing / console tinkering
-window.__chora = { G, phys, CFG, simulateShot, newGame, shotSpeed, shoot, aiPlan, Net };
+// debug / automated-test hook
+window.__chora = { G, phys, vis, CFG, cam, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
 </script>
 </body>
 </html>

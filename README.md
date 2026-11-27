@@ -11,17 +11,48 @@ A 3D take on the Bangladeshi village marble game. It runs as a single file: `ind
   ```
   Then open `http://<your-PC-IP>:3000` on your phone.
 
-## Play online with a friend (built in)
+## Modes
 
-1. Open the hosted game, pick **🌐 অনলাইন / Online**, then tap **Create room**.
-2. Send your friend the 5-letter code or the share link (`…/?room=CODE`).
-3. Your friend opens the link and taps **Join**. The game starts automatically and the host plays green.
+- **🤖 Bots:** you plus 1–6 bots (Easy, Normal or Hard).
+- **👥 Pass & Play:** 2–7 people sharing one device.
+- **🌐 Online:** a room for 2–7 friends, joined by room code. The host can fill empty seats with bots.
 
-This needs no server. The two browsers connect peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com) only to find each other. The host is the referee:
-- Shots are sent as `{vx, vz}` and simulated identically on both sides.
-- After each shot, the host sends the settled positions and scores.
+All modes have room settings for **15 or 20 points to win**, the aim guide, the khop rule, marble wear and spoken rhymes.
+
+## Play online with friends (built in)
+
+1. Enter your name, pick **🌐 অনলাইন / Online**, choose the room size (2–7), then tap **Create room**.
+2. Send your friends the 5-letter code or the share link (`…/?room=CODE`).
+3. Each friend opens the link, enters a name and taps **Join**. The host sees everyone in the lobby and taps **Start**. If **Fill empty seats** is on, bots take the empty seats.
+
+This needs no server. The browsers connect peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com) only to find each other. It is a star layout: guests talk only to the host, and the host is the referee. The host:
+- relays every shot (sent as `{vx, vz}`) and the live aim to everyone; every client then simulates the shot identically;
+- runs the bots;
+- resolves every shot (scores, durability, shatters, respawns, toss ranking, turn order) and broadcasts the settled state.
+
+If a guest leaves mid-game, a bot takes over their seat. If the host leaves, the game ends.
 
 Very strict networks (some office or school Wi-Fi) can block peer-to-peer. A public TURN relay is configured as a fallback. If connecting still fails, try mobile data. Keep the game tab in the foreground while playing.
+
+## Opening toss (প্রথম দান)
+
+Everyone starts behind the scratched throw line (দাগ) and throws once toward the khop, in seat order. Thrown marbles stay where they land and can be knocked by later throws. When everyone has thrown, each marble's distance from the khop centre is measured, and a marble in the khop counts as 0. A ranking board shows the result. The closest player plays first, and the rest follow in order of closeness. The marbles then stay where they landed for the main game.
+
+## Marble wear, cracks and shattering
+
+- Every marble starts at **100% durability**. Your chip in the top bar shows a health bar, and the active marble has a health ring on the ground.
+- In a marble-on-marble hit, both marbles lose durability. The loss depends on the impact speed:
+
+  | Hit | Durability lost |
+  |---|---|
+  | Light or medium | 5–15% |
+  | Firm | 15–30% |
+  | Full power | 30–50% (capped at 50) |
+
+  The slower (struck) marble takes 15% more.
+- **Below 60%** the glass shows fracture lines; **below 30%** it is badly cracked and chipped. Worn glass also gets cloudier.
+- **At 0%** the marble shatters into flying glass shards, with a breaking-glass sound and a screen shake. That player loses **2 points** (never below 0) and gets a fresh 100% marble at a safe spot. If your own marble shatters, your turn ends.
+- Wear applies to the main game, not the opening toss. It can be switched off in the menu.
 
 ## Difficulty
 
@@ -44,10 +75,11 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 
 ## Rules as implemented
 
-- Hit the other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. A miss passes the turn.
+- Hit **any** other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. Each shot scores at most 1 point. A miss passes the turn to the next player in toss order.
 - **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
 - A marble knocked into the khop pops back out onto the rim.
-- First to **20** wins: *বিশে বিশ – খেলা ফিনিশ!*
+- **এক বিঘত (hand-span) rule:** if you keep your turn and any marble sits within 3.5 units of yours, that marble is moved 3.5 units away.
+- First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 
 ## How the code is organised (inside `index.html`)
 
@@ -92,7 +124,9 @@ src/
 
 Keep `physics.js`, `world.js` and `config.js` free of DOM and Three.js code. Node can then import them, so an authoritative server and unit tests use exactly the same rules.
 
-## Adding online multiplayer
+## Alternative online back-ends
+
+The built-in online mode is peer-to-peer (see above). The approaches below are for when you want a server that has the final say on results, for example a public game where cheating matters.
 
 ### Key idea: send the shot, not the positions
 
