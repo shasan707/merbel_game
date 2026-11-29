@@ -255,6 +255,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="row toggles">
       <label class="tg"><input type="checkbox" id="optKhop" checked><span>খোপ নিয়ম<br><small>Khop at 5/10/15</small></span></label>
       <label class="tg"><input type="checkbox" id="optVoice" checked><span>ছড়া কণ্ঠ<br><small>Speak rhymes</small></span></label>
+      <label class="tg"><input type="checkbox" id="optRings"><span>বিঘত দাগ<br><small>Span rings</small></span></label>
       <label class="tg hidden" id="botFillTg"><input type="checkbox" id="optBotFill" checked><span>খালি আসনে বট<br><small>Fill empty seats</small></span></label>
     </div>
     <div class="row hidden" id="onlineRow">
@@ -271,7 +272,7 @@ button{font-family:inherit;cursor:pointer}
         <li>যেকোনো মার্বেলে লাগলে +১, ছড়া, আর আবার মারার সুযোগ। ফসকালে পরের জনের পালা। <small>Hit any other marble = +1, a rhyme and another shot. Miss = next player.</small></li>
         <li>৫, ১০, ১৫-তে আগে মাঝের খোপে মার্বেল ফেলতে হবে। <small>At 5/10/15, drop into the Khop to unlock more hits.</small></li>
         <li>জোরে ধাক্কায় মার্বেল ক্ষয় হয়, ফাটে — ০% হলে ভেঙে যায়: নতুন মার্বেলের জন্য −২ পয়েন্ট। <small>Hard hits wear and crack both marbles; at 0% it shatters: −2 points for a fresh one.</small></li>
-        <li>দুই বিঘত নিয়ম: মারার আগে কোনো মার্বেল তোমার দুই বিঘতের মধ্যে থাকলে দূরে সরে যায়। <small>2-bighot rule: no marble may sit within 2 hand-spans of yours when your turn starts.</small></li>
+        <li>দেড় বিঘত নিয়ম: মারার আগে কোনো মার্বেল তোমার দেড় বিঘতের মধ্যে থাকলে দূরে সরে যায়। <small>1.5-bighot rule: no marble may sit within 1.5 hand-spans of yours when your turn starts.</small></li>
         <li>মাঠের কিনারা এবড়োখেবড়ো মাটি আর ইট — দেয়াল ঘেঁষে গড়িয়ে মারা যায় না। <small>The rough mud-and-brick border scrubs speed and kicks marbles off at odd angles.</small></li>
         <li>প্রথমে ১৫ বা ২০ পয়েন্ট — জয়! <small>First to 15 or 20 wins.</small></li>
       </ul>
@@ -334,14 +335,14 @@ const CFG = {
   rimRough: 2.6,        // extra rolling resistance in the rough strip along the border
   minShot: 0.8, maxShot: 17, dt: 1 / 120,
   milestones: [5, 10, 15],
-  bighot: 3.5,          // 1 বিঘত (hand-span) in world units; spacing rules use 2 বিঘত
+  bighot: 3.5,          // 1 বিঘত (hand-span) in world units; spacing rules use দেড় (1.5) বিঘত
   swayBase: 0.015, swayPow: 0.22,   // aim wobble = base + pow × power²  (radians)
   baseZ: 17.5,          // the দাগ (throw line) for the opening toss
   handZ: 19.2,          // where waiting marbles sit, behind the line
   breakPenalty: 2,
   texSpan: 72,
 };
-const GAP2 = CFG.bighot * 2;   // "দুই বিঘত"
+const GAP = CFG.bighot * 1.5;   // "দেড় বিঘত" (1.5 hand-spans): minimum spacing between marbles
 
 const RHYMES = [
   { bn: 'একে ইঁদুর!', en: 'Eke Indur!' }, { bn: 'দুয়ে দাঁত!', en: 'Duye Daat!' }, { bn: 'তিনে টেডি!', en: 'Tine Tedi!' },
@@ -1085,19 +1086,19 @@ const ghost = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 0.86, CFG.R * 1.02, 
 ghost.rotation.x = -Math.PI / 2; ghost.visible = false; scene.add(ghost);
 
 /* ---------- বিঘত measuring rings around the active marble ---------- */
-const BIGHOT_SPAN = GAP2 * 2 * 1.15;
+const BIGHOT_SPAN = GAP * 2 * 1.15;
 const bighotCanvas = document.createElement('canvas'); bighotCanvas.width = bighotCanvas.height = 1024;
 const bighotTex = new THREE.CanvasTexture(bighotCanvas); bighotTex.colorSpace = THREE.SRGBColorSpace; bighotTex.anisotropy = 4;
 function drawBighot() {
   const S = 1024, g = bighotCanvas.getContext('2d'), u = S / BIGHOT_SPAN, C = S / 2;
   g.clearRect(0, 0, S, S);
   const ring = (r, col, w, dash) => { g.setLineDash(dash); g.strokeStyle = 'rgba(30,16,6,0.45)'; g.lineWidth = w + 4; g.beginPath(); g.arc(C, C, r * u, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
-  ring(GAP2, 'rgba(255,214,102,0.9)', 5, [24, 16]);
+  ring(GAP, 'rgba(255,214,102,0.9)', 5, [24, 16]);
   ring(CFG.bighot, 'rgba(255,128,64,0.95)', 6, [16, 12]);
   g.setLineDash([]);
   g.font = '700 40px "Hind Siliguri", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const lab = (txt, r, col) => { const y = C - r * u - 26; g.lineWidth = 8; g.strokeStyle = 'rgba(30,16,6,0.85)'; g.strokeText(txt, C, y); g.fillStyle = col; g.fillText(txt, C, y); };
-  lab('১ বিঘত', CFG.bighot, '#ffb07a'); lab('২ বিঘত', GAP2, '#ffe08a');
+  lab('১ বিঘত', CFG.bighot, '#ffb07a'); lab('দেড় বিঘত', GAP, '#ffe08a');
   bighotTex.needsUpdate = true;
 }
 drawBighot();
@@ -1106,7 +1107,7 @@ const bighotGroup = new THREE.Group();
 const bighotMesh = new THREE.Mesh(new THREE.PlaneGeometry(BIGHOT_SPAN, BIGHOT_SPAN),
   new THREE.MeshBasicMaterial({ map: bighotTex, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }));
 bighotMesh.rotation.x = -Math.PI / 2; bighotGroup.add(bighotMesh); bighotGroup.visible = false; scene.add(bighotGroup);
-// markers under marbles that are within 1 or 2 bighot of the active marble
+// markers under marbles that are within 1 or 1.5 bighot of the active marble
 const rangeMarks = range(MAXP).map(() => {
   const m = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.45, CFG.R * 1.95, 32), decalMat(0xff8040, 0.9));
   m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m;
@@ -1358,7 +1359,7 @@ Voice.init();
    vis[i].mode: 'hand' (waiting behind the line) | 'field' | 'hidden' (shattered / unused)
    ===================================================================== */
 const G = {
-  mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: 'real', voice: true, guide: 'short', target: 20, botFill: true,
+  mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: 'real', voice: true, rings: false, guide: 'short', target: 20, botFill: true,
   phase: 'menu', stage: 'toss', paused: false, players: [], order: [], turnPos: 0, cur: 0, tossIdx: 0,
   shot: null, acc: 0, ai: null, token: 0, aimVis: null,
 };
@@ -1659,9 +1660,9 @@ function handleEvent(e) {
   }
 }
 /* ---------- spot finding (respawns, spacing) ----------
-   Spacing rule: "দুই বিঘত" (GAP2 = 2 × CFG.bighot). Respawned marbles land at least 2 bighot from
+   Spacing rule: "দেড় বিঘত" (GAP = 1.5 × CFG.bighot). Respawned marbles land at least 1.5 bighot from
    every other marble and from the khop; at the start of every main-game turn, any marble within
-   2 bighot of the shooter is moved out to 2 bighot. */
+   1.5 bighot of the shooter is moved out to 1.5 bighot. */
 function spotOK(x, z, ignore, gap = 2 * CFG.R + 0.12) {
   const r = Math.hypot(x, z);
   if (r < CFG.holeR + 0.35 || (r > 1e-6 && r > rimR(x / r, z / r) - 1.3)) return false;
@@ -1671,25 +1672,25 @@ function spotOK(x, z, ignore, gap = 2 * CFG.R + 0.12) {
   return true;
 }
 const minDistToOthers = (i, x, z) => { let md = 99; for (let j = 0; j < G.n; j++) if (j !== i && inPlay(j)) md = Math.min(md, Math.hypot(phys[j].x - x, phys[j].z - z)); return md; };
-// a marble out of the khop is placed 2 bighot from the khop, and (if at all possible) 2 bighot from everyone
+// a marble out of the khop is placed 1.5 bighot from the khop, and (if at all possible) 1.5 bighot from everyone
 function freeSpotNearHole(i) {
   const o = nearestOpponent(i);
   const a0 = o >= 0 ? Math.atan2(phys[o].z, phys[o].x) + Math.PI : Math.random() * TAU;   // prefer the side away from rivals
-  for (const need of [GAP2, CFG.bighot, 0]) for (let ring = 0; ring < 4; ring++) for (let k = 0; k < 36; k++) {
-    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.18, rr = GAP2 + ring * 0.9;
+  for (const need of [GAP, CFG.bighot, 0]) for (let ring = 0; ring < 4; ring++) for (let k = 0; k < 36; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.18, rr = GAP + ring * 0.9;
     const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     if (spotOK(x, z, i) && minDistToOthers(i, x, z) >= need) return { x, z };
   }
-  return { x: GAP2, z: 0 };
+  return { x: GAP, z: 0 };
 }
-// a fresh marble (after a shatter): at least 2 bighot from the khop and from every marble
+// a fresh marble (after a shatter): at least 1.5 bighot from the khop and from every marble
 function safeSpot(i) {
   let best = null, bestD = -1;
   for (let k = 0; k < 160; k++) {
-    const a = Math.random() * TAU, r = GAP2 + Math.random() * (RIM_MIN - 2 - GAP2), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = Math.random() * TAU, r = GAP + Math.random() * (RIM_MIN - 2 - GAP), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!spotOK(x, z, i)) continue;
     const md = minDistToOthers(i, x, z);
-    if (md >= GAP2) return { x, z };
+    if (md >= GAP) return { x, z };
     if (md > bestD) { bestD = md; best = { x, z }; }
   }
   return best || freeSpotNearHole(i);
@@ -1710,8 +1711,8 @@ function respawnFresh(i) {
   sfx.pop(); setTimeout(() => dustBurst(s.x, s.z, 10, 0.7), 450);
   toast(`${p.name}: নতুন মার্বেল`, 'Fresh marble · 100%');
 }
-// "দুই বিঘত": nobody may start a shot with another marble within 2 bighot of theirs.
-// Close marbles are moved straight back along the line to exactly 2 bighot (or the nearest legal spot).
+// "দেড় বিঘত": nobody may start a shot with another marble within 1.5 bighot of theirs.
+// Close marbles are moved straight back along the line to exactly 1.5 bighot (or the nearest legal spot).
 function enforceGap(shooter) {
   const a = phys[shooter];
   if (a.cap || a.out) return false;
@@ -1719,13 +1720,13 @@ function enforceGap(shooter) {
   for (let j = 0; j < G.n; j++) {
     if (j === shooter || !inPlay(j)) continue;
     const b = phys[j], d = Math.hypot(b.x - a.x, b.z - a.z);
-    if (d >= GAP2 - 1e-6) continue;
+    if (d >= GAP - 1e-6) continue;
     const base = d > 1e-3 ? Math.atan2(b.z - a.z, b.x - a.x) : Math.random() * TAU;
     let done = false;
     for (const need of [CFG.bighot, 2 * CFG.R + 0.15]) {
       for (const extra of [0, 0.7, 1.6, 2.8]) {
         for (let k = 0; k < 40 && !done; k++) {
-          const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.16, rr = GAP2 + extra;
+          const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.16, rr = GAP + extra;
           const x = a.x + Math.cos(ang) * rr, z = a.z + Math.sin(ang) * rr;
           if (!spotOK(x, z, j, need) || Math.hypot(x, z) < CFG.holeR + 0.8) continue;
           const v = vis[j];
@@ -1796,7 +1797,7 @@ function onSettled() {
     let msg = missMsg;
     if (keep) msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
     else { G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; }
-    if (enforceGap(G.cur)) msg = ['দুই বিঘত দূরে! ✋✋', 'Too close — moved 2 bighot apart'];
+    if (enforceGap(G.cur)) msg = ['দেড় বিঘত দূরে! ✋', 'Too close — moved 1.5 bighot apart'];
     startTurn(!keep);
     if (msg && (keep || msg !== missMsg)) toast(...msg);
     if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: !keep, msg });
@@ -1828,7 +1829,7 @@ function resolveToss(tok) {
     announce(`${first.name} প্রথম!`, `${first.en} plays first`);
     setTimeout(() => {
       if (G.token !== tok) return;
-      if (enforceGap(G.cur)) toast('দুই বিঘত দূরে! ✋✋', 'Marbles moved 2 bighot from the first player');
+      if (enforceGap(G.cur)) toast('দেড় বিঘত দূরে! ✋', 'Marbles moved 1.5 bighot from the first player');
       startTurn(false);
       if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: false });
     }, 600);
@@ -2156,6 +2157,10 @@ function applyModeUI() {
   if (!on && Net.peer) { Net.close(); setNet(''); }
 }
 $('optBotFill').addEventListener('change', () => { G.botFill = $('optBotFill').checked; applyModeUI(); if (Net.role === 'host' && !Net.started) Net.broadcastLobby(); });
+// বিঘত দাগ (span rings): a personal view setting, off by default, remembered on this device, can change mid-game
+try { G.rings = localStorage.getItem('chora-rings') === '1'; } catch (_) {}
+$('optRings').checked = G.rings;
+$('optRings').addEventListener('change', () => { G.rings = $('optRings').checked; try { localStorage.setItem('chora-rings', G.rings ? '1' : '0'); } catch (_) {} });
 function readOptions() { G.khopRule = $('optKhop').checked; G.voice = $('optVoice').checked; G.botFill = $('optBotFill').checked; }
 $('bPlay').onclick = () => { sfx.init(); readOptions(); try { localStorage.setItem('chora-name', myName()); } catch (_) {} G.mode = G.mode === 'online' ? 'ai' : G.mode; newGame(localRoster()); };
 $('bResume').onclick = () => {
@@ -2559,7 +2564,7 @@ function updateDecals(t) {
   holeRing.material.opacity = wantHole ? 0.45 + Math.sin(t * 6) * 0.35 : 0;
   // বিঘত measuring rings (main game) + in-range markers
   const moving = G.phase === 'rolling' || G.phase === 'resolve';
-  const main = G.stage === 'main' && !!p && !G.paused && vis[G.cur].mode === 'field' && (show || moving);
+  const main = G.rings && G.stage === 'main' && !!p && !G.paused && vis[G.cur].mode === 'field' && (show || moving);
   bighotGroup.visible = main;
   const cv = vis[G.cur];
   if (main) {
@@ -2572,7 +2577,7 @@ function updateDecals(t) {
     let on = false;
     if (main && i < G.n && i !== G.cur && vis[i].mode === 'field' && !phys[i].cap) {
       const d = Math.hypot(vis[i].x - cv.x, vis[i].z - cv.z);
-      if (d < GAP2) {
+      if (d < GAP) {
         on = true;
         mk.material.color.set(d < CFG.bighot ? 0xff6a2a : 0xffd166);
         mk.material.opacity = 0.65 + Math.sin(t * 7) * 0.25;
@@ -2634,7 +2639,7 @@ decorate();
 requestAnimationFrame(frame);
 
 // debug / automated-test hook
-window.__chora = { G, phys, vis, CFG, cam, toScreen, rimR, GAP2, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
+window.__chora = { G, phys, vis, CFG, cam, toScreen, rimR, GAP, bighotGroup, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
 </script>
 </body>
 </html>

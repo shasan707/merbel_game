@@ -59,15 +59,15 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
 - **Aim guide:** Long / Short / Off, chosen in the menu. Short is the default and shows only the first stretch of the path.
 - **Hand wobble:** your aim sways, and the sway grows with power², so long hard shots need a well-timed release.
 - **No auto-aim:** each turn the camera faces near the target, but never straight down the line.
-- **দুই বিঘত (2 bighot) rule:** no marble may sit within 7 units of yours when your turn starts, so there are no free taps (details below).
+- **দেড় বিঘত (1.5 bighot) rule:** no marble may sit within 5.25 units of yours when your turn starts, so there are no free taps (details below).
 
 ## Arena, spacing and border
 
 - **Big arena:** the playable radius is 22.1 units, 1.7× the original 13. Full power now rolls about 28 units, and the toss line (দাগ) sits 17.5 units from the khop. There are 18 brick fragments and 16 grass patches inside.
-- **দুই বিঘত (2 bighot) spacing:** 1 bighot is 3.5 units, so 2 bighot is 7 units.
-  - At the start of every main-game turn, any marble within 2 bighot of the shooter is moved straight back to 2 bighot.
-  - A marble that comes out of the khop, and a fresh marble after a shatter, are placed at least 2 bighot from the khop and from every other marble.
-  - During your turn, dashed **১ বিঘত / ২ বিঘত** rings surround your marble. A marble that comes to rest inside them gets an orange (1 bighot) or yellow (2 bighot) marker.
+- **দেড় বিঘত (1.5 bighot) spacing:** 1 bighot is 3.5 units, so 1.5 bighot is 5.25 units. The value is `GAP` in the code.
+  - At the start of every main-game turn, any marble within 1.5 bighot of the shooter is moved straight back to 1.5 bighot.
+  - A marble that comes out of the khop, and a fresh marble after a shatter, are placed at least 1.5 bighot from the khop and from every other marble.
+  - **বিঘত দাগ (span rings)** is a menu toggle, off by default and remembered on each device. When it's on, dashed **১ বিঘত / দেড় বিঘত** rings surround the active marble, and a marble inside them gets an orange (1 bighot) or yellow (1.5 bighot) marker. It only changes what you see, so each online player can set it differently.
 - **Rough mud-and-brick border:** the edge is lumpy, not a smooth circle. Its shape is built from 78 seeded bumps, and 40 half-buried brick chunks are scattered along it. When a marble hits it:
   - the bounce is weak (restitution 0.3);
   - it keeps only 55% of its sliding speed;
@@ -96,7 +96,7 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 - Hit **any** other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. Each shot scores at most 1 point. A miss passes the turn to the next player in toss order.
 - **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
 - A marble knocked into the khop pops back out onto the rim.
-- **দুই বিঘত (2 bighot) rule:** when your turn starts, no other marble may be within 7 units of yours. Any that is gets moved out to 7 units.
+- **দেড় বিঘত (1.5 bighot) rule:** when your turn starts, no other marble may be within 5.25 units of yours. Any that is gets moved out to 5.25 units.
 - First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 
 ## How the code is organised (inside `index.html`)
