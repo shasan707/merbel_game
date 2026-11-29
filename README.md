@@ -59,17 +59,35 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
 - **Aim guide:** Long / Short / Off, chosen in the menu. Short is the default and shows only the first stretch of the path.
 - **Hand wobble:** your aim sways, and the sway grows with power², so long hard shots need a well-timed release.
 - **No auto-aim:** each turn the camera faces near the target, but never straight down the line.
-- **এক বিঘত (hand-span) rule:** after a hit, if the two marbles end closer than 3.5 units, the hit marble is moved 3.5 units away. No free taps.
+- **দুই বিঘত (2 bighot) rule:** no marble may sit within 7 units of yours when your turn starts, so there are no free taps (details below).
+
+## Arena, spacing and border
+
+- **Big arena:** the playable radius is 22.1 units, 1.7× the original 13. Full power now rolls about 28 units, and the toss line (দাগ) sits 17.5 units from the khop. There are 18 brick fragments and 16 grass patches inside.
+- **দুই বিঘত (2 bighot) spacing:** 1 bighot is 3.5 units, so 2 bighot is 7 units.
+  - At the start of every main-game turn, any marble within 2 bighot of the shooter is moved straight back to 2 bighot.
+  - A marble that comes out of the khop, and a fresh marble after a shatter, are placed at least 2 bighot from the khop and from every other marble.
+  - During your turn, dashed **১ বিঘত / ২ বিঘত** rings surround your marble. A marble that comes to rest inside them gets an orange (1 bighot) or yellow (2 bighot) marker.
+- **Rough mud-and-brick border:** the edge is lumpy, not a smooth circle. Its shape is built from 78 seeded bumps, and 40 half-buried brick chunks are scattered along it. When a marble hits it:
+  - the bounce is weak (restitution 0.3);
+  - it keeps only 55% of its sliding speed;
+  - it gets an irregular kick of up to ±20°;
+  - a rough strip just inside the edge adds extra rolling resistance.
+
+  In a test of 300 "ride the wall" shots at a marble resting on the edge, 295 hit with the old smooth wall and 3 hit with the new border. The kick is deterministic (a position hash, not `Math.random`), so online clients stay in sync.
 
 ## Controls
 
 | Action | Desktop | Touch |
 |---|---|---|
-| Aim and shoot | Press anywhere, drag **back**, release | Same |
-| Rotate view | `A`/`D`, `←`/`→`, right-drag, ⟲ ⟳ | Two-finger drag, ⟲ ⟳ |
-| Zoom | Mouse wheel | – |
+| Aim and shoot | Press **on your marble** (or its ring), pull back, release | Same |
+| Orbit 360° and tilt the camera | Drag anywhere else, right-drag, or `A`/`D` and `W`/`S` (arrow keys too) | Drag anywhere else |
+| Zoom | Mouse wheel | Pinch with two fingers |
+| Reset view (behind your marble, facing the khop) | `R` / 🎥 **ক্যামেরা ঠিক করুন** | 🎥 |
 | Overview | `V` / 🗺️ | 🗺️ |
 | Mute / Menu | `M` / `Esc` | 🔊 / ☰ |
+
+The camera follows a rolling marble smoothly and zooms out on its own when the marbles in play are far apart.
 
 The dotted line shows the first stretch of your path. If the path reaches the other marble, a ghost ring and coloured dots show where that marble will go.
 
@@ -78,7 +96,7 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 - Hit **any** other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. Each shot scores at most 1 point. A miss passes the turn to the next player in toss order.
 - **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
 - A marble knocked into the khop pops back out onto the rim.
-- **এক বিঘত (hand-span) rule:** if you keep your turn and any marble sits within 3.5 units of yours, that marble is moved 3.5 units away.
+- **দুই বিঘত (2 bighot) rule:** when your turn starts, no other marble may be within 7 units of yours. Any that is gets moved out to 7 units.
 - First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 
 ## How the code is organised (inside `index.html`)

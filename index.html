@@ -70,6 +70,8 @@ button{font-family:inherit;cursor:pointer}
 .tools button{width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:var(--panel);
   color:#fff;font-size:20px;display:grid;place-items:center;touch-action:none}
 .tools button:active{transform:scale(.92)}
+.tools button.wide{width:auto;padding:0 12px;display:flex;gap:6px;align-items:center;font-size:18px}
+.tools button.wide span{font-size:12.5px;font-weight:700;line-height:1.1;max-width:72px;text-align:left}
 .tools button.on{background:#8a5a20}
 .hint{position:absolute;left:50%;bottom:max(70px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);
   background:rgba(30,18,8,.6);padding:7px 16px;border-radius:999px;font-size:clamp(12px,3.2vw,14px);text-align:center;
@@ -200,10 +202,9 @@ button{font-family:inherit;cursor:pointer}
   <div class="turn" id="turn"></div>
   <div class="power" id="power"><div class="pfill" id="pfill"></div></div>
   <div class="plabel" id="plabel">0%</div>
-  <div class="hint" id="hint">👆 যেকোনো জায়গা থেকে পেছনে টেনে ছেড়ে দাও<small>Drag back anywhere &amp; release to flick · ⟲ ⟳ / right-drag / two fingers to turn view</small></div>
+  <div class="hint" id="hint">👆 নিজের মার্বেল ছুঁয়ে পেছনে টেনে ছেড়ে দাও · অন্য জায়গায় টানলে ক্যামেরা ঘোরে<small>Touch your marble, pull back &amp; release to flick · drag elsewhere to orbit/tilt · pinch or wheel to zoom</small></div>
   <div class="tools">
-    <button id="bRotL" title="Rotate view left (A / ←)">⟲</button>
-    <button id="bRotR" title="Rotate view right (D / →)">⟳</button>
+    <button id="bReset" class="wide" title="ক্যামেরা ঠিক করুন · Reset view (R)">🎥<span>ক্যামেরা ঠিক করুন</span></button>
     <button id="bView" title="Overview (V)">🗺️</button>
     <button id="bMute" title="Sound (M)">🔊</button>
     <button id="bMenu" title="Menu (Esc)">☰</button>
@@ -266,11 +267,12 @@ button{font-family:inherit;cursor:pointer}
     <details class="rules"><summary>নিয়ম · How to play</summary>
       <ul>
         <li>শুরুতে সবাই দাগ থেকে খোপের দিকে একবার ছোঁড়ে — যে সবচেয়ে কাছে, সে প্রথম খেলে। <small>Opening toss: everyone throws once from the line toward the Khop; closest plays first, then by closeness.</small></li>
-        <li>পেছনে টেনে ছেড়ে দাও। জোরে টানলে হাত কাঁপে — ঠিক সময়ে ছাড়ো! <small>Drag back and release. Harder pulls wobble more — time your release.</small></li>
+        <li>নিজের মার্বেল ছুঁয়ে পেছনে টেনে ছেড়ে দাও। জোরে টানলে হাত কাঁপে — ঠিক সময়ে ছাড়ো! অন্য জায়গায় টানলে ক্যামেরা ৩৬০° ঘোরে। <small>Touch your marble, pull back and release. Harder pulls wobble more. Drag anywhere else to orbit the camera; 🎥 resets it.</small></li>
         <li>যেকোনো মার্বেলে লাগলে +১, ছড়া, আর আবার মারার সুযোগ। ফসকালে পরের জনের পালা। <small>Hit any other marble = +1, a rhyme and another shot. Miss = next player.</small></li>
         <li>৫, ১০, ১৫-তে আগে মাঝের খোপে মার্বেল ফেলতে হবে। <small>At 5/10/15, drop into the Khop to unlock more hits.</small></li>
         <li>জোরে ধাক্কায় মার্বেল ক্ষয় হয়, ফাটে — ০% হলে ভেঙে যায়: নতুন মার্বেলের জন্য −২ পয়েন্ট। <small>Hard hits wear and crack both marbles; at 0% it shatters: −2 points for a fresh one.</small></li>
-        <li>মারার পর খুব কাছে থাকলে মার্বেল এক বিঘত দূরে সরে যায়। <small>Marbles left too close after a hit are moved a hand-span apart.</small></li>
+        <li>দুই বিঘত নিয়ম: মারার আগে কোনো মার্বেল তোমার দুই বিঘতের মধ্যে থাকলে দূরে সরে যায়। <small>2-bighot rule: no marble may sit within 2 hand-spans of yours when your turn starts.</small></li>
+        <li>মাঠের কিনারা এবড়োখেবড়ো মাটি আর ইট — দেয়াল ঘেঁষে গড়িয়ে মারা যায় না। <small>The rough mud-and-brick border scrubs speed and kicks marbles off at odd angles.</small></li>
         <li>প্রথমে ১৫ বা ২০ পয়েন্ট — জয়! <small>First to 15 or 20 wins.</small></li>
       </ul>
     </details>
@@ -321,18 +323,25 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
    ===================================================================== */
 const MAXP = 7;
 const CFG = {
-  R: 0.28, holeR: 0.85, holeDepth: 0.45, arenaR: 13, g: 9.8,
+  R: 0.28, holeR: 0.85, holeDepth: 0.45,
+  arenaR: 22.1,         // 1.7 × the original 13 — nominal radius of the (irregular) mud border
+  g: 9.8,
   decelMud: 2.0, decelGrass: 4.4, decelHole: 3.0, drag: 0.3,
-  rest: 0.92, wallRest: 0.4, brickRest: 0.45, stopSpeed: 0.06,
-  minShot: 0.8, maxShot: 14.5, dt: 1 / 120,
+  rest: 0.92, brickRest: 0.45, stopSpeed: 0.06,
+  wallRest: 0.3,        // rough mud border: soaks up the normal bounce …
+  wallScrub: 0.55,      // … keeps only this much of the sliding (tangential) speed …
+  wallJitter: 0.35,     // … and kicks the rebound by up to ±0.35 rad (deterministic "random")
+  rimRough: 2.6,        // extra rolling resistance in the rough strip along the border
+  minShot: 0.8, maxShot: 17, dt: 1 / 120,
   milestones: [5, 10, 15],
-  minGap: 3.5,          // "ek bighot": after a hit, marbles closer than this to the shooter are moved apart
-  swayBase: 0.015, swayPow: 0.26,   // aim wobble = base + pow × power²  (radians)
-  baseZ: 10.8,          // the দাগ (throw line) for the opening toss
-  handZ: 12.0,          // where waiting marbles sit, behind the line
+  bighot: 3.5,          // 1 বিঘত (hand-span) in world units; spacing rules use 2 বিঘত
+  swayBase: 0.015, swayPow: 0.22,   // aim wobble = base + pow × power²  (radians)
+  baseZ: 17.5,          // the দাগ (throw line) for the opening toss
+  handZ: 19.2,          // where waiting marbles sit, behind the line
   breakPenalty: 2,
-  texSpan: 68,
+  texSpan: 72,
 };
+const GAP2 = CFG.bighot * 2;   // "দুই বিঘত"
 
 const RHYMES = [
   { bn: 'একে ইঁদুর!', en: 'Eke Indur!' }, { bn: 'দুয়ে দাঁত!', en: 'Duye Daat!' }, { bn: 'তিনে টেডি!', en: 'Tine Tedi!' },
@@ -358,29 +367,67 @@ const STYLES = [
 STYLES.forEach((s) => { s.spark = hexRGB(s.ui).map((v) => 0.4 + v * 0.6); });
 const ballStyle = (i) => `--c1:${STYLES[i].c[0]};--c2:${STYLES[i].c[1]};--pc:${STYLES[i].ui}`;
 
+/* ---------- irregular mud border ----------
+   The border radius depends on direction (nx, nz) through a sum of smooth "bumps" placed at seeded
+   directions. Only dot products / sqrt are used, so it is deterministic on every engine. */
+const RIM = (() => {
+  const rng = mulberry32(4242), bumps = [];
+  while (bumps.length < 78) {
+    let ux = rng() * 2 - 1, uz = rng() * 2 - 1; const l = Math.sqrt(ux * ux + uz * uz);
+    if (l < 0.15 || l > 1) continue;
+    ux /= l; uz /= l;
+    const wide = bumps.length < 12;                                     // a few broad lumps, many small ones
+    const w = wide ? 0.25 + rng() * 0.35 : 0.06 + rng() * 0.12;         // angular half-width (rad)
+    const amp = (rng() < 0.62 ? -1 : 1) * (wide ? 0.4 + rng() * 0.6 : 0.2 + rng() * 0.75);   // − = mud lump pushing in
+    bumps.push({ ux, uz, c: 1 - (w * w) / 2, amp });
+  }
+  return bumps;
+})();
+const RIM_MIN = CFG.arenaR - 1.9;   // the border is never closer than this
+function rimR(nx, nz) {
+  let r = CFG.arenaR;
+  for (let k = 0; k < RIM.length; k++) {
+    const b = RIM[k], dt = nx * b.ux + nz * b.uz;
+    if (dt > b.c) { const w = (dt - b.c) / (1 - b.c); r += b.amp * w * w * (3 - 2 * w); }
+  }
+  return r < RIM_MIN ? RIM_MIN : r > CFG.arenaR + 1.3 ? CFG.arenaR + 1.3 : r;
+}
+
 /* Seeded world layout — identical on every client */
 const WORLD = (() => {
   const rng = mulberry32(20241);
-  const bricks = [], grass = [];
+  const bricks = [], grass = [], rimBricks = [];
   // keep the toss lane (দাগ → খোপ) and the throw line clear
-  const inLane = (x, z, pad) => Math.hypot(x, z - clamp(z, 0, CFG.baseZ)) < pad || (z > CFG.baseZ - 1.8 && Math.abs(x) < 8);
+  const inLane = (x, z, pad) => Math.hypot(x, z - clamp(z, 0, CFG.baseZ)) < pad || (z > CFG.baseZ - 2.2 && Math.abs(x) < 11);
   let tries = 0;
-  while (bricks.length < 9 && tries++ < 1500) {
-    const a = rng() * TAU, d = 2.6 + rng() * (CFG.arenaR - 3.8);
+  while (bricks.length < 18 && tries++ < 4000) {
+    const a = rng() * TAU, d = 2.6 + rng() * (CFG.arenaR - 5);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.2 + rng() * 0.17;
     if (inLane(x, z, 1.6)) continue;
-    if (bricks.some((b) => Math.hypot(b.x - x, b.z - z) < 2.2)) continue;
+    if (bricks.some((b) => Math.hypot(b.x - x, b.z - z) < 2.6)) continue;
     bricks.push({ x, z, r, rot: rng() * Math.PI, h: 0.1 + rng() * 0.1 });
   }
   tries = 0;
-  while (grass.length < 7 && tries++ < 1500) {
-    const a = rng() * TAU, d = 3 + rng() * (CFG.arenaR - 4.2);
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.9 + rng() * 1.3;
+  while (grass.length < 16 && tries++ < 4000) {
+    const a = rng() * TAU, d = 3 + rng() * (CFG.arenaR - 5.5);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.9 + rng() * 1.7;
     if (inLane(x, z, r + 0.5)) continue;
     if (grass.some((g) => Math.hypot(g.x - x, g.z - z) < g.r + r + 0.5)) continue;
     grass.push({ x, z, r });
   }
-  return { bricks, grass };
+  // half-buried brick chunks scattered along the border
+  tries = 0;
+  while (rimBricks.length < 40 && tries++ < 4000) {
+    let nx = rng() * 2 - 1, nz = rng() * 2 - 1; const l = Math.sqrt(nx * nx + nz * nz);
+    if (l < 0.15 || l > 1) continue;
+    nx /= l; nz /= l;
+    const r = 0.22 + rng() * 0.26, d = rimR(nx, nz) - 0.15 + rng() * 0.3;
+    const x = nx * d, z = nz * d;
+    if (z > CFG.baseZ - 1.5 && Math.abs(x) < 11) continue;
+    if (rimBricks.some((b) => Math.hypot(b.x - x, b.z - z) < 1.1)) continue;
+    rimBricks.push({ x, z, r, rot: rng() * Math.PI, h: 0.14 + rng() * 0.14 });
+  }
+  return { bricks, grass, rimBricks };
 })();
 
 /* =====================================================================
@@ -388,12 +435,22 @@ const WORLD = (() => {
    marble = { x, z, vx, vz, cap, out }   cap = in the khop, out = not on the field
    ===================================================================== */
 function bowlY(d) { if (d >= CFG.holeR) return 0; const k = d / CFG.holeR; return -CFG.holeDepth * (1 - k * k); }
+// deterministic helpers (polynomials / multiply only — identical results on every JS engine)
+const dsin = (x) => { const x2 = x * x; return x * (1 - x2 / 6 * (1 - x2 / 20 * (1 - x2 / 42 * (1 - x2 / 72)))); };   // |x| ≤ 0.6
+const dcos = (x) => { const x2 = x * x; return 1 - x2 / 2 * (1 - x2 / 12 * (1 - x2 / 30 * (1 - x2 / 56))); };
+const hash2 = (x, z) => { const v = (x * 12.9898 + z * 78.233) * 437.5853; return v - Math.floor(v); };
+const RIM_EPS = 0.02, RIM_CE = dcos(RIM_EPS), RIM_SE = dsin(RIM_EPS);
 function frictionAt(x, z, d) {
   if (d < CFG.holeR) return CFG.decelHole;
   let f = CFG.decelMud;
   for (const g of WORLD.grass) {
     const dx = x - g.x, dz = z - g.z, e = dx * dx + dz * dz;
     if (e < g.r * g.r) { const t = 1 - Math.sqrt(e) / g.r; f = Math.max(f, CFG.decelMud + (CFG.decelGrass - CFG.decelMud) * Math.min(1, t * 2.5)); }
+  }
+  // rough, lumpy strip along the border: marbles can't glide along the wall
+  if (d > RIM_MIN - 2.4) {
+    const t = clamp((d - (rimR(x / d, z / d) - 2.4)) / 2.4, 0, 1);
+    f += CFG.rimRough * t;
   }
   return f;
 }
@@ -419,11 +476,38 @@ function physStep(ms, dt, ev) {
       const h = -bowlY(d);
       if (sp * sp < (10 / 7) * CFG.g * h * 0.8) { m.cap = true; m.vx = 0; m.vz = 0; if (ev) ev.push({ t: 'hole', i }); continue; }
     }
-    const lim = CFG.arenaR - R;
-    if (d > lim) {
-      const nx = m.x / d, nz = m.z / d, vn = m.vx * nx + m.vz * nz;
-      if (vn > 0) { m.vx -= (1 + CFG.wallRest) * vn * nx; m.vz -= (1 + CFG.wallRest) * vn * nz; if (ev) ev.push({ t: 'wall', i, s: vn, x: m.x, z: m.z }); }
-      m.x = nx * lim; m.z = nz * lim;
+    if (d > RIM_MIN - R) {
+      // irregular mud border
+      const nx = m.x / d, nz = m.z / d, lim = rimR(nx, nz) - R;
+      if (d > lim) {
+        // local wall normal from the border shape (sample the border a little either side)
+        const ax = nx * RIM_CE - nz * RIM_SE, az = nx * RIM_SE + nz * RIM_CE;
+        const bx = nx * RIM_CE + nz * RIM_SE, bz = -nx * RIM_SE + nz * RIM_CE;
+        const ra = rimR(ax, az), rb = rimR(bx, bz);
+        let tx = ax * ra - bx * rb, tz = az * ra - bz * rb; const tl = Math.sqrt(tx * tx + tz * tz) || 1; tx /= tl; tz /= tl;
+        let Nx = tz, Nz = -tx; if (Nx * nx + Nz * nz < 0) { Nx = -Nx; Nz = -Nz; }   // outward normal
+        const vn = m.vx * Nx + m.vz * Nz;
+        if (vn > 0) {
+          // rough dirt: weak bounce, scrubbed sliding speed, and an irregular kick
+          const vtx = m.vx - vn * Nx, vtz = m.vz - vn * Nz;
+          let ox = vtx * CFG.wallScrub - CFG.wallRest * vn * Nx, oz = vtz * CFG.wallScrub - CFG.wallRest * vn * Nz;
+          const j = (hash2(m.x, m.z) - 0.5) * 2 * CFG.wallJitter, cj = dcos(j), sj = dsin(j);
+          const rx = ox * cj - oz * sj, rz = ox * sj + oz * cj;
+          if (rx * Nx + rz * Nz < 0) { ox = rx; oz = rz; }   // keep the kick only if it still points back into the field
+          m.vx = ox; m.vz = oz;
+          if (ev) ev.push({ t: 'wall', i, s: vn, x: m.x, z: m.z });
+        }
+        m.x = nx * lim; m.z = nz * lim;
+      }
+      const RB = WORLD.rimBricks;
+      for (let k = 0; k < RB.length; k++) {
+        const b = RB[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr) {
+          const dd = Math.sqrt(d2) || 1e-6, bnx = dx / dd, bnz = dz / dd, vn = m.vx * bnx + m.vz * bnz;
+          if (vn < 0) { m.vx -= (1 + CFG.brickRest) * vn * bnx; m.vz -= (1 + CFG.brickRest) * vn * bnz; if (ev) ev.push({ t: 'brick', i, s: -vn, x: b.x + bnx * b.r, z: b.z + bnz * b.r }); }
+          m.x = b.x + bnx * rr; m.z = b.z + bnz * rr;
+        }
+      }
     }
     const B = WORLD.bricks;
     for (let k = 0; k < B.length; k++) {
@@ -522,7 +606,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xe6cc9c, 30, 95);
+scene.fog = new THREE.Fog(0xe6cc9c, 48, 150);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 700);
 const SUN_DIR = new THREE.Vector3(-0.55, 0.62, -0.56).normalize();
 
@@ -575,7 +659,12 @@ function heightAt(x, z) {
   const d = Math.sqrt(x * x + z * z);
   if (d < CFG.holeR) return bowlY(d);
   let y = 0.045 * Math.exp(-Math.pow((d - CFG.holeR - 0.16) / 0.13, 2));
-  const rd = d - (CFG.arenaR + 0.5); y += 0.32 * Math.exp(-rd * rd / 0.35);
+  if (d > RIM_MIN - 1.5) {
+    // the berm follows the irregular border; inward lumps rise a little higher
+    const rb = rimR(x / d, z / d), rd = d - (rb + 0.5);
+    y += (0.32 + Math.max(0, CFG.arenaR - rb) * 0.12) * Math.exp(-rd * rd / 0.35);
+    const lump = d - rb; if (lump > -0.9 && lump < 2) y += 0.05 * Math.sin(x * 3.1 + z * 2.3) * Math.cos(z * 2.7 - x * 1.9) * (1 - Math.abs(lump - 0.5) / 1.5);
+  }
   if (d > CFG.arenaR + 1.2) {
     const k = clamp((d - CFG.arenaR - 1.2) / 6, 0, 1);
     y += k * (0.35 * Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17) + 0.2 * Math.sin(x * 0.5 + z * 0.4));
@@ -632,7 +721,7 @@ function makeGroundTexture() {
     g.stroke();
   }
   // the দাগ: a stick-scratched double groove + trampled soil + bare footprints behind it
-  const bz = P(CFG.baseZ), bx0 = P(-6.8), bx1 = P(6.8);
+  const bz = P(CFG.baseZ), bx0 = P(-9.6), bx1 = P(9.6);
   g.globalAlpha = 0.25; g.fillStyle = '#9a7450'; g.fillRect(bx0, bz - 6, bx1 - bx0, 70);
   for (const off of [-3.5, 3.5]) {
     g.globalAlpha = 0.65; g.strokeStyle = '#2e1c0e'; g.lineWidth = 3.4; g.beginPath();
@@ -653,11 +742,24 @@ function makeGroundTexture() {
     g.globalAlpha = 0.5; g.fillStyle = ['#a8845c', '#8a6a48', '#c09a6c'][i % 3];
     g.beginPath(); g.arc(C + Math.cos(a) * rr, C + Math.sin(a) * rr, 1 + Math.random() * 2.2, 0, TAU); g.fill();
   }
+  // rough, trampled band of darker clumpy soil along the irregular border
+  for (let k = 0; k < 2600; k++) {
+    const a = Math.random() * TAU, nx = Math.cos(a), nz = Math.sin(a), rb = rimR(nx, nz) - Math.random() * 2.4 + 0.3;
+    const x = P(nx * rb), y = P(nz * rb), r = 1.5 + Math.random() * 6;
+    g.globalAlpha = 0.12 + Math.random() * 0.18; g.fillStyle = ['#4a311c', '#5e3f25', '#8d6a46', '#3b2715'][k % 4];
+    g.beginPath(); g.ellipse(x, y, r, r * (0.5 + Math.random() * 0.5), Math.random() * 3, 0, TAU); g.fill();
+  }
+  for (let k = 0; k < 500; k++) {   // brick dust / crumbs
+    const a = Math.random() * TAU, nx = Math.cos(a), nz = Math.sin(a), rb = rimR(nx, nz) - Math.random() * 1.2;
+    g.globalAlpha = 0.5; g.fillStyle = ['#a8452b', '#c0653d', '#8e3a22'][k % 3];
+    g.beginPath(); g.arc(P(nx * rb), P(nz * rb), 0.8 + Math.random() * 2, 0, TAU); g.fill();
+  }
+  // stick-scratched boundary line, following the lumpy border
   g.globalAlpha = 0.55; g.strokeStyle = '#3a2413'; g.lineWidth = 3;
   g.beginPath();
-  for (let k = 0; k <= 200; k++) {
-    const a = (k / 200) * TAU, rr = (CFG.arenaR - 0.35) * u + Math.sin(k * 0.7) * 2 + (Math.random() - 0.5) * 2;
-    const x = C + Math.cos(a) * rr, y = C + Math.sin(a) * rr; k ? g.lineTo(x, y) : g.moveTo(x, y);
+  for (let k = 0; k <= 400; k++) {
+    const a = (k / 400) * TAU, nx = Math.cos(a), nz = Math.sin(a), rr = (rimR(nx, nz) - 0.4) * u + (Math.random() - 0.5) * 2;
+    const x = C + nx * rr, y = C + nz * rr; k ? g.lineTo(x, y) : g.moveTo(x, y);
   }
   g.stroke();
   g.globalAlpha = 1;
@@ -693,12 +795,12 @@ function buildGround() {
   const HR = CFG.holeR, rings = [];
   for (let i = 0; i <= 12; i++) rings.push(HR * i / 12);
   let r = HR;
-  while (r < 95) {
-    let step = clamp(0.05 + (r - HR) * 0.03, 0.05, 4);
-    if (r > CFG.arenaR - 1.5 && r < CFG.arenaR + 2.5) step = Math.min(step, 0.18);
+  while (r < 150) {
+    let step = clamp(0.05 + (r - HR) * 0.03, 0.05, 5);
+    if (r > RIM_MIN - 1.5 && r < CFG.arenaR + 3) step = Math.min(step, 0.16);
     r += step; rings.push(r);
   }
-  const seg = 160, S = CFG.texSpan, pos = [], uv = [], idx = [];
+  const seg = 288, S = CFG.texSpan, pos = [], uv = [], idx = [];
   for (const rr of rings) for (let s = 0; s < seg; s++) {
     const a = (s / seg) * TAU, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     pos.push(x, heightAt(x, z), z); uv.push(x / S + 0.5, 0.5 - z / S);
@@ -764,9 +866,24 @@ function addBrick(x, z, sx, sy, sz, rot, seed, tilt = 0) {
 }
 function buildBricks() {
   WORLD.bricks.forEach((b, i) => addBrick(b.x, b.z, b.r * 1.9, b.h, b.r * 1.45, b.rot, i + 3, 0.08));
+  // half-buried chunks in the border: bigger tilt, sunk into the berm
+  WORLD.rimBricks.forEach((b, i) => {
+    addBrick(b.x, b.z, b.r * 1.9, b.h, b.r * 1.5, b.rot, i + 60, 0.25 + (i % 3) * 0.12);
+  });
+  // mud clods on the inward lumps of the border
+  const clodMat = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: 1, flatShading: true });
+  const crng = mulberry32(31);
+  for (let i = 0; i < 70; i++) {
+    const a = crng() * TAU, nx = Math.cos(a), nz = Math.sin(a), rb = rimR(nx, nz);
+    if (rb > CFG.arenaR - 0.3 || (nz * rb > CFG.baseZ - 1.5 && Math.abs(nx * rb) < 11)) continue;
+    const d = rb + 0.1 + crng() * 0.5, x = nx * d, z = nz * d, s = 0.12 + crng() * 0.22;
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), clodMat);
+    c.scale.set(1.3, 0.55, 1); c.position.set(x, heightAt(x, z) + s * 0.15, z); c.rotation.y = crng() * 3;
+    c.castShadow = true; c.receiveShadow = true; scene.add(c);
+  }
   const rng = mulberry32(99);
-  for (let i = 0; i < 30; i++) {
-    const a = rng() * TAU, d = CFG.arenaR + 1.4 + rng() * 16, s = 0.25 + rng() * 0.45;
+  for (let i = 0; i < 40; i++) {
+    const a = rng() * TAU, d = CFG.arenaR + 2.2 + rng() * 18, s = 0.25 + rng() * 0.45;
     addBrick(Math.cos(a) * d, Math.sin(a) * d, s * 1.9, 0.1 + rng() * 0.15, s * 1.2, rng() * 3, i + 20, (rng() - 0.5) * 0.4);
   }
 }
@@ -791,7 +908,7 @@ function buildProps() {
     g.position.set(x, 0, z); g.rotation.y = rot; g.scale.setScalar(s);
     shadow(g); scene.add(g);
   };
-  hut(-23, -21, 0.75, 1); hut(27, -12, -1.0, 0.85);
+  hut(-34, -30, 0.75, 1.1); hut(39, -17, -1.0, 0.95);
   const tree = (x, z, s) => {
     const g = new THREE.Group();
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.34 * s, 3.4 * s, 7), mat(0x5b3b22)); trunk.position.y = 1.7 * s;
@@ -822,28 +939,29 @@ function buildProps() {
     }
     g.position.set(x, heightAt(x, z), z); shadow(g); scene.add(g);
   };
-  for (let i = 0; i < 18; i++) {
-    const a = rng() * TAU, d = 22 + rng() * 22, x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (Math.hypot(x + 23, z + 21) < 7 || Math.hypot(x - 27, z + 12) < 7) continue;
-    (i % 3 === 0 ? palm : tree)(x, z, 0.9 + rng() * 0.6);
+  for (let i = 0; i < 26; i++) {
+    const a = rng() * TAU, d = 32 + rng() * 32, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (Math.hypot(x + 34, z + 30) < 9 || Math.hypot(x - 39, z + 17) < 9 || Math.hypot(x - 28, z + 35) < 6) continue;
+    (i % 3 === 0 ? palm : tree)(x, z, 1.0 + rng() * 0.7);
   }
   const hay = new THREE.Group();
   const hb = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 1.8, 12), mat(0xd8b35a)); hb.position.y = 0.9;
   const ht = new THREE.Mesh(new THREE.ConeGeometry(2.0, 2.6, 12), mat(0xcfa84e)); ht.position.y = 3.1;
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), mat(0x5b3b22)); pole.position.y = 4.8;
-  hay.add(hb, ht, pole); hay.position.set(19, 0, -24); shadow(hay); scene.add(hay);
+  hay.add(hb, ht, pole); hay.position.set(28, heightAt(28, -35), -35); shadow(hay); scene.add(hay);
   const fence = new THREE.Group(), bam = mat(0xbfa56c);
-  const a0 = 2.2, a1 = 3.1, fr = 19.5;
-  for (let a = a0; a <= a1; a += 0.06) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6), bam); p.position.set(Math.cos(a) * fr, 0.65, Math.sin(a) * fr); fence.add(p); }
-  for (const h of [0.45, 1.0]) for (let a = a0; a < a1; a += 0.12) {
-    const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, fr * 0.125, 5), bam);
-    const am = a + 0.06; r1.position.set(Math.cos(am) * fr, h, Math.sin(am) * fr);
-    r1.lookAt(Math.cos(a + 0.12) * fr, h, Math.sin(a + 0.12) * fr); r1.rotateX(Math.PI / 2);
+  const a0 = 2.2, a1 = 3.0, fr = 29;
+  for (let a = a0; a <= a1; a += 0.04) { const fx = Math.cos(a) * fr, fz = Math.sin(a) * fr, p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.3, 6), bam); p.position.set(fx, heightAt(fx, fz) + 0.65, fz); fence.add(p); }
+  for (const h of [0.45, 1.0]) for (let a = a0; a < a1; a += 0.08) {
+    const r1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, fr * 0.082, 5), bam);
+    const am = a + 0.04, fx = Math.cos(am) * fr, fz = Math.sin(am) * fr, hy = heightAt(fx, fz) + h;
+    r1.position.set(fx, hy, fz);
+    r1.lookAt(Math.cos(a + 0.08) * fr, hy, Math.sin(a + 0.08) * fr); r1.rotateX(Math.PI / 2);
     fence.add(r1);
   }
   shadow(fence); scene.add(fence);
   // twigs marking both ends of the throw line
-  for (const sx of [-7.0, 7.0]) {
+  for (const sx of [-9.8, 9.8]) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.9, 6), mat(0x6b4a2a));
     st.position.set(sx, heightAt(sx, CFG.baseZ) + 0.38, CFG.baseZ); st.rotation.z = sx > 0 ? -0.25 : 0.25;
     const lay = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 5), mat(0x7a5634));
@@ -965,6 +1083,34 @@ for (let i = 0; i < DOTS; i++) dots.setColorAt(i, new THREE.Color(1, 1, 1));
 dots.count = 0; scene.add(dots);
 const ghost = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 0.86, CFG.R * 1.02, 40), decalMat(0xffffff, 0.85));
 ghost.rotation.x = -Math.PI / 2; ghost.visible = false; scene.add(ghost);
+
+/* ---------- বিঘত measuring rings around the active marble ---------- */
+const BIGHOT_SPAN = GAP2 * 2 * 1.15;
+const bighotCanvas = document.createElement('canvas'); bighotCanvas.width = bighotCanvas.height = 1024;
+const bighotTex = new THREE.CanvasTexture(bighotCanvas); bighotTex.colorSpace = THREE.SRGBColorSpace; bighotTex.anisotropy = 4;
+function drawBighot() {
+  const S = 1024, g = bighotCanvas.getContext('2d'), u = S / BIGHOT_SPAN, C = S / 2;
+  g.clearRect(0, 0, S, S);
+  const ring = (r, col, w, dash) => { g.setLineDash(dash); g.strokeStyle = 'rgba(30,16,6,0.45)'; g.lineWidth = w + 4; g.beginPath(); g.arc(C, C, r * u, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  ring(GAP2, 'rgba(255,214,102,0.9)', 5, [24, 16]);
+  ring(CFG.bighot, 'rgba(255,128,64,0.95)', 6, [16, 12]);
+  g.setLineDash([]);
+  g.font = '700 40px "Hind Siliguri", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lab = (txt, r, col) => { const y = C - r * u - 26; g.lineWidth = 8; g.strokeStyle = 'rgba(30,16,6,0.85)'; g.strokeText(txt, C, y); g.fillStyle = col; g.fillText(txt, C, y); };
+  lab('১ বিঘত', CFG.bighot, '#ffb07a'); lab('২ বিঘত', GAP2, '#ffe08a');
+  bighotTex.needsUpdate = true;
+}
+drawBighot();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawBighot);
+const bighotGroup = new THREE.Group();
+const bighotMesh = new THREE.Mesh(new THREE.PlaneGeometry(BIGHOT_SPAN, BIGHOT_SPAN),
+  new THREE.MeshBasicMaterial({ map: bighotTex, transparent: true, depthWrite: false, opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -4 }));
+bighotMesh.rotation.x = -Math.PI / 2; bighotGroup.add(bighotMesh); bighotGroup.visible = false; scene.add(bighotGroup);
+// markers under marbles that are within 1 or 2 bighot of the active marble
+const rangeMarks = range(MAXP).map(() => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 1.45, CFG.R * 1.95, 32), decalMat(0xff8040, 0.9));
+  m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m;
+});
 
 /* ---------- particles (dust, sparks, confetti) ---------- */
 class Particles {
@@ -1221,8 +1367,10 @@ const vis = range(MAXP).map(() => ({ x: 0, y: 0, z: 0, anim: null, dust: 0, mode
 let PH = phys.slice(0, 2);   // the marbles in the current game (same objects)
 let menuN = MAXP;            // how many marbles to show on the menu backdrop
 
-const cam = { yaw: 0, yawTarget: 0, auto: true, dist: 6.2, overview: false, shake: 0, rot: 0,
-  focus: new THREE.Vector3(), look: new THREE.Vector3(), pos: new THREE.Vector3(0, 10, 18) };
+const CAM = { pitch: 0.56, dist: 7.4, pitchMin: 0.2, pitchMax: 1.42, distMin: 3.2, distMax: 26 };
+const cam = { yaw: 0, yawTarget: 0, auto: true, pitch: CAM.pitch, dist: CAM.dist, extra: 0, reset: false,
+  overview: false, shake: 0, rot: 0, tilt: 0,
+  focus: new THREE.Vector3(), look: new THREE.Vector3(), pos: new THREE.Vector3(0, 14, 28) };
 
 const handSpot = (i) => ({ x: (i - (G.n - 1) / 2) * 0.8, z: CFG.handZ });
 const inPlay = (i) => i < G.n && !phys[i].out && !phys[i].cap;
@@ -1231,7 +1379,7 @@ const capOffset = (i) => ({ x: Math.cos(i * 0.9) * 0.14 * (i ? 1 : 0), z: Math.s
 // decorative layout for the menu backdrop
 function decorate() {
   for (let i = 0; i < MAXP; i++) {
-    const a = i * 0.9 + 0.4, r = 2.6 + (i % 3) * 1.3;
+    const a = i * 0.9 + 0.4, r = 3.2 + (i % 3) * 2.2;
     Object.assign(phys[i], { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, cap: false, out: false });
     Object.assign(vis[i], { x: phys[i].x, z: phys[i].z, y: CFG.R + heightAt(phys[i].x, phys[i].z), mode: 'field', anim: null });
     setWear(i, 100);
@@ -1510,31 +1658,38 @@ function handleEvent(e) {
     } else toast(`${G.players[e.i].name} খোপে!`, 'Knocked into the Khop!');
   }
 }
-/* ---------- spot finding (respawns, hand-span) ---------- */
+/* ---------- spot finding (respawns, spacing) ----------
+   Spacing rule: "দুই বিঘত" (GAP2 = 2 × CFG.bighot). Respawned marbles land at least 2 bighot from
+   every other marble and from the khop; at the start of every main-game turn, any marble within
+   2 bighot of the shooter is moved out to 2 bighot. */
 function spotOK(x, z, ignore, gap = 2 * CFG.R + 0.12) {
   const r = Math.hypot(x, z);
-  if (r > CFG.arenaR - 1 || r < CFG.holeR + 0.35) return false;
+  if (r < CFG.holeR + 0.35 || (r > 1e-6 && r > rimR(x / r, z / r) - 1.3)) return false;
   if (WORLD.bricks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + CFG.R + 0.12)) return false;
+  if (WORLD.rimBricks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + CFG.R + 0.2)) return false;
   for (let j = 0; j < G.n; j++) { if (j === ignore || !inPlay(j)) continue; if (Math.hypot(phys[j].x - x, phys[j].z - z) < gap) return false; }
   return true;
 }
+const minDistToOthers = (i, x, z) => { let md = 99; for (let j = 0; j < G.n; j++) if (j !== i && inPlay(j)) md = Math.min(md, Math.hypot(phys[j].x - x, phys[j].z - z)); return md; };
+// a marble out of the khop is placed 2 bighot from the khop, and (if at all possible) 2 bighot from everyone
 function freeSpotNearHole(i) {
   const o = nearestOpponent(i);
-  const a0 = o >= 0 ? Math.atan2(phys[o].z, phys[o].x) : Math.random() * TAU;
-  for (let ring = 0; ring < 3; ring++) for (let k = 0; k < 24; k++) {
-    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3, rr = CFG.holeR + 0.45 + ring * 0.6;
+  const a0 = o >= 0 ? Math.atan2(phys[o].z, phys[o].x) + Math.PI : Math.random() * TAU;   // prefer the side away from rivals
+  for (const need of [GAP2, CFG.bighot, 0]) for (let ring = 0; ring < 4; ring++) for (let k = 0; k < 36; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.18, rr = GAP2 + ring * 0.9;
     const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    if (spotOK(x, z, i)) return { x, z };
+    if (spotOK(x, z, i) && minDistToOthers(i, x, z) >= need) return { x, z };
   }
-  return { x: CFG.holeR + 2.2, z: 0 };
+  return { x: GAP2, z: 0 };
 }
+// a fresh marble (after a shatter): at least 2 bighot from the khop and from every marble
 function safeSpot(i) {
   let best = null, bestD = -1;
-  for (let k = 0; k < 80; k++) {
-    const a = Math.random() * TAU, r = 2.5 + Math.random() * 8.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+  for (let k = 0; k < 160; k++) {
+    const a = Math.random() * TAU, r = GAP2 + Math.random() * (RIM_MIN - 2 - GAP2), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!spotOK(x, z, i)) continue;
-    let md = 99; for (let j = 0; j < G.n; j++) if (j !== i && inPlay(j)) md = Math.min(md, Math.hypot(phys[j].x - x, phys[j].z - z));
-    if (md >= 3) return { x, z };
+    const md = minDistToOthers(i, x, z);
+    if (md >= GAP2) return { x, z };
     if (md > bestD) { bestD = md; best = { x, z }; }
   }
   return best || freeSpotNearHole(i);
@@ -1555,7 +1710,8 @@ function respawnFresh(i) {
   sfx.pop(); setTimeout(() => dustBurst(s.x, s.z, 10, 0.7), 450);
   toast(`${p.name}: নতুন মার্বেল`, 'Fresh marble · 100%');
 }
-// "ek bighot": no free taps — marbles left within a hand-span of the shooter are moved apart
+// "দুই বিঘত": nobody may start a shot with another marble within 2 bighot of theirs.
+// Close marbles are moved straight back along the line to exactly 2 bighot (or the nearest legal spot).
 function enforceGap(shooter) {
   const a = phys[shooter];
   if (a.cap || a.out) return false;
@@ -1563,16 +1719,23 @@ function enforceGap(shooter) {
   for (let j = 0; j < G.n; j++) {
     if (j === shooter || !inPlay(j)) continue;
     const b = phys[j], d = Math.hypot(b.x - a.x, b.z - a.z);
-    if (d >= CFG.minGap) continue;
+    if (d >= GAP2 - 1e-6) continue;
     const base = d > 1e-3 ? Math.atan2(b.z - a.z, b.x - a.x) : Math.random() * TAU;
-    for (let k = 0; k < 24; k++) {
-      const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.3;
-      const x = a.x + Math.cos(ang) * CFG.minGap, z = a.z + Math.sin(ang) * CFG.minGap;
-      if (!spotOK(x, z, j, 2 * CFG.R + 0.15) || Math.hypot(x, z) < CFG.holeR + 0.6) continue;
-      const v = vis[j];
-      v.anim = { t: 0, dur: 0.5, fx: v.x, fy: v.y, fz: v.z, hop: 0.5 };
-      Object.assign(b, { x, z, vx: 0, vz: 0 });
-      moved = true; break;
+    let done = false;
+    for (const need of [CFG.bighot, 2 * CFG.R + 0.15]) {
+      for (const extra of [0, 0.7, 1.6, 2.8]) {
+        for (let k = 0; k < 40 && !done; k++) {
+          const ang = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.16, rr = GAP2 + extra;
+          const x = a.x + Math.cos(ang) * rr, z = a.z + Math.sin(ang) * rr;
+          if (!spotOK(x, z, j, need) || Math.hypot(x, z) < CFG.holeR + 0.8) continue;
+          const v = vis[j];
+          v.anim = { t: 0, dur: 0.55, fx: v.x, fy: v.y, fz: v.z, hop: 0.5 };
+          Object.assign(b, { x, z, vx: 0, vz: 0 });
+          moved = done = true;
+        }
+        if (done) break;
+      }
+      if (done) break;
     }
   }
   if (moved) sfx.pop();
@@ -1631,12 +1794,11 @@ function onSettled() {
   setTimeout(() => {
     if (G.token !== tok || G.phase !== 'resolve') return;
     let msg = missMsg;
-    if (keep) {
-      if (enforceGap(s.shooter)) msg = ['এক বিঘত দূরে! ✋', 'Too close — moved a hand-span apart'];
-      else msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
-    } else { G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; }
+    if (keep) msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
+    else { G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; }
+    if (enforceGap(G.cur)) msg = ['দুই বিঘত দূরে! ✋✋', 'Too close — moved 2 bighot apart'];
     startTurn(!keep);
-    if (keep && msg) toast(...msg);
+    if (msg && (keep || msg !== missMsg)) toast(...msg);
     if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: !keep, msg });
   }, delay);
 }
@@ -1666,6 +1828,7 @@ function resolveToss(tok) {
     announce(`${first.name} প্রথম!`, `${first.en} plays first`);
     setTimeout(() => {
       if (G.token !== tok) return;
+      if (enforceGap(G.cur)) toast('দুই বিঘত দূরে! ✋✋', 'Marbles moved 2 bighot from the first player');
       startTurn(false);
       if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: false });
     }, 600);
@@ -1830,16 +1993,42 @@ function updatePreview(dir, power) {
    ===================================================================== */
 const drag = { active: false, id: null, sx: 0, sy: 0, cx: 0, cy: 0, power: 0, base: null, dir: { x: 0, z: 1 } };
 const pointers = new Map();
-let rotDrag = null;
-const avgX = () => { let s = 0; pointers.forEach((p) => (s += p.x)); return s / Math.max(1, pointers.size); };
+let orbit = null;   // { x, y, pinch } while the camera is being dragged
+const avgPt = () => { let x = 0, y = 0; pointers.forEach((p) => { x += p.x; y += p.y; }); const n = Math.max(1, pointers.size); return { x: x / n, y: y / n }; };
+const pinchDist = () => { const p = [...pointers.values()]; return p.length >= 2 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; };
 function canAim() { return G.phase === 'aim' && !G.paused && G.players[G.cur] && G.players[G.cur].kind === 'human'; }
 function cancelDrag() { drag.active = false; $('dragsvg').classList.add('hidden'); showPower(0); hidePreview(); G.aimVis = null; }
+/* ---- screen ↔ world helpers ---- */
+const raycaster = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _hit = new THREE.Vector3(), _sv = new THREE.Vector3(), _right = new THREE.Vector3();
+function toScreen(x, y, z) { _sv.set(x, y, z).project(camera); return { x: (_sv.x + 1) / 2 * innerWidth, y: (1 - _sv.y) / 2 * innerHeight, ok: _sv.z < 1 }; }
+function groundPoint(px, py, y0) {
+  _ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(_ndc, camera); _plane.constant = -y0;
+  return raycaster.ray.intersectPlane(_plane, _hit);
+}
+// is the pointer on the active marble (or inside its aiming ring)?
+function onActiveMarble(px, py) {
+  const v = vis[G.cur]; if (!v || v.mode !== 'field') return false;
+  const c = toScreen(v.x, v.y, v.z); if (!c.ok) return false;
+  _right.setFromMatrixColumn(camera.matrixWorld, 0);
+  const ringR = CFG.R * 2.2, e = toScreen(v.x + _right.x * ringR, v.y + _right.y * ringR, v.z + _right.z * ringR);
+  const pr = Math.hypot(e.x - c.x, e.y - c.y);
+  return Math.hypot(px - c.x, py - c.y) <= Math.max(IS_TOUCH ? 46 : 32, pr * 1.25);
+}
 function updateAim() {
   const dx = drag.cx - drag.sx, dy = drag.cy - drag.sy, len = Math.hypot(dx, dy);
   drag.power = clamp(len / (Math.min(innerWidth, innerHeight) * 0.36), 0, 1);
-  if (len > 2) {
-    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
-    drag.base = Math.atan2(-rx * dx + fx * dy, -rz * dx + fz * dy);
+  if (len > 4) {
+    // slingshot: aim from where the finger is on the ground back through the marble (works from any camera angle)
+    const m = phys[G.cur], v = vis[G.cur];
+    const P = groundPoint(drag.cx, drag.cy, v.y - CFG.R);
+    const ax = P ? m.x - P.x : 0, az = P ? m.z - P.z : 0;
+    if (P && ax * ax + az * az > 0.0025 && P.distanceTo(camera.position) < 200) drag.base = Math.atan2(ax, az);
+    else {   // fallback: screen-space pull relative to the camera heading
+      const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
+      drag.base = Math.atan2(-rx * dx + fx * dy, -rz * dx + fz * dy);
+    }
   }
   if (drag.base !== null) {
     const t = performance.now() / 1000;
@@ -1854,24 +2043,39 @@ function updateAim() {
   $('dc1').setAttribute('cx', drag.cx); $('dc1').setAttribute('cy', drag.cy); $('dc1').style.stroke = col;
   updatePreview(drag.dir, drag.power);
 }
+/* Touch/mouse: press ON your marble (or its ring) → slingshot aim.  Press anywhere else → orbit the
+   camera 360° (horizontal drag) and tilt it (vertical drag).  Two fingers → orbit + pinch-zoom.
+   Right mouse button always orbits; the wheel zooms. */
+function startOrbit() { const a = avgPt(); orbit = { x: a.x, y: a.y, pinch: pinchDist() }; }
 canvas.addEventListener('pointerdown', (e) => {
   sfx.init();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  if (e.button === 2 || pointers.size >= 2) { cancelDrag(); rotDrag = { x: avgX() }; return; }
-  if (!canAim()) return;
-  Object.assign(drag, { active: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, power: 0, base: null });
-  hideHint();
+  if (pointers.size >= 2) { if (drag.active) { cancelDrag(); if (G.mode === 'online') Net.send({ t: 'aimEnd', seat: G.cur }); } startOrbit(); return; }
+  if (e.button !== 2 && canAim() && onActiveMarble(e.clientX, e.clientY)) {
+    Object.assign(drag, { active: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, power: 0, base: null });
+    hideHint();
+    return;
+  }
+  if (G.phase !== 'menu') startOrbit();
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (rotDrag) { const ax = avgX(); cam.yaw -= (ax - rotDrag.x) * 0.006; cam.auto = false; rotDrag.x = ax; return; }
+  if (orbit) {
+    const a = avgPt(), dx = a.x - orbit.x, dy = a.y - orbit.y;
+    cam.yaw -= dx * 0.0065;
+    cam.pitch = clamp(cam.pitch + dy * 0.0045, CAM.pitchMin, CAM.pitchMax);
+    if (orbit.pinch > 0 && pointers.size >= 2) { const pd = pinchDist(); if (pd > 0) { cam.dist = clamp(cam.dist * (orbit.pinch / pd), CAM.distMin, CAM.distMax); orbit.pinch = pd; } }
+    if (Math.abs(dx) + Math.abs(dy) > 0) { cam.auto = false; cam.reset = false; }
+    orbit.x = a.x; orbit.y = a.y;
+    return;
+  }
   if (drag.active && e.pointerId === drag.id) { drag.cx = e.clientX; drag.cy = e.clientY; }
 });
 function pointerEnd(e, cancelled) {
   pointers.delete(e.pointerId);
-  if (rotDrag) { if (pointers.size === 0) rotDrag = null; else rotDrag.x = avgX(); return; }
+  if (orbit) { if (pointers.size === 0) orbit = null; else startOrbit(); return; }
   if (drag.active && e.pointerId === drag.id) {
     const p = drag.power, d = drag.dir;
     cancelDrag();
@@ -1882,13 +2086,20 @@ function pointerEnd(e, cancelled) {
 canvas.addEventListener('pointerup', (e) => pointerEnd(e, false));
 canvas.addEventListener('pointercancel', (e) => pointerEnd(e, true));
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('wheel', (e) => { cam.dist = clamp(cam.dist + e.deltaY * 0.004, 3.5, 12); e.preventDefault(); }, { passive: false });
-const holdBtn = (id, dir) => {
-  const b = $(id);
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx.init(); cam.rot = dir; });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => { if (cam.rot === dir) cam.rot = 0; }));
-};
-holdBtn('bRotL', 1); holdBtn('bRotR', -1);
+canvas.addEventListener('wheel', (e) => { cam.dist = clamp(cam.dist + e.deltaY * 0.006, CAM.distMin, CAM.distMax); cam.reset = false; e.preventDefault(); }, { passive: false });
+// "ক্যামেরা ঠিক করুন": snap back behind the active marble, facing the khop
+function resetView() {
+  cam.overview = false; $('bView').classList.remove('on');
+  const m = phys[G.cur];
+  if (m && G.phase !== 'menu') {
+    let tx = 0, tz = 0;
+    if (Math.hypot(m.x, m.z) < 1.2) { const o = nearestOpponent(G.cur); if (o >= 0) { tx = phys[o].x; tz = phys[o].z; } }
+    cam.yawTarget = Math.atan2(tx - m.x, tz - m.z);
+  }
+  cam.auto = true; cam.reset = true;
+  sfx.ui();
+}
+$('bReset').onclick = resetView;
 $('bView').onclick = () => { cam.overview = !cam.overview; $('bView').classList.toggle('on', cam.overview); sfx.ui(); };
 $('bMute').onclick = () => { sfx.init(); sfx.setMuted(!sfx.muted); $('bMute').textContent = sfx.muted ? '🔇' : '🔊'; if (sfx.muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
 $('bMenu').onclick = () => showMenu(true);
@@ -1898,6 +2109,9 @@ addEventListener('keydown', (e) => {
   if (keys[e.code]) return; keys[e.code] = true;
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') cam.rot = 1;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') cam.rot = -1;
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') cam.tilt = -1;
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') cam.tilt = 1;
+  if (e.code === 'KeyR') resetView();
   if (e.code === 'KeyV') $('bView').click();
   if (e.code === 'KeyM') $('bMute').click();
   if (e.code === 'Escape' && G.phase !== 'menu') { if ($('menu').classList.contains('hidden')) showMenu(true); else if (!$('bResume').classList.contains('hidden')) $('bResume').click(); }
@@ -1906,6 +2120,8 @@ addEventListener('keyup', (e) => {
   keys[e.code] = false;
   if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && cam.rot === 1) cam.rot = 0;
   if ((e.code === 'ArrowRight' || e.code === 'KeyD') && cam.rot === -1) cam.rot = 0;
+  if ((e.code === 'ArrowUp' || e.code === 'KeyW') && cam.tilt === -1) cam.tilt = 0;
+  if ((e.code === 'ArrowDown' || e.code === 'KeyS') && cam.tilt === 1) cam.tilt = 0;
 });
 
 /* ---------- menu ---------- */
@@ -2263,33 +2479,54 @@ function updateMarbles(dt) {
   sfx.setRoll(G.phase === 'rolling' && !G.paused ? rollLevel : 0, inBowl);
 }
 function updateCamera(dt) {
-  if (cam.rot) { cam.yaw += cam.rot * 1.7 * dt; cam.auto = false; }
-  else if (cam.auto) cam.yaw = lerpAngle(cam.yaw, cam.yawTarget, 1 - Math.exp(-dt * 3.5));
+  if (cam.rot) { cam.yaw += cam.rot * 1.7 * dt; cam.auto = false; cam.reset = false; }
+  else if (cam.auto) cam.yaw = lerpAngle(cam.yaw, cam.yawTarget, 1 - Math.exp(-dt * (cam.reset ? 6 : 3.5)));
+  if (cam.tilt) { cam.pitch = clamp(cam.pitch + cam.tilt * 0.9 * dt, CAM.pitchMin, CAM.pitchMax); cam.reset = false; }
+  if (cam.reset) {   // "Reset view": ease pitch & zoom back to the defaults
+    const k = 1 - Math.exp(-dt * 6);
+    cam.pitch = lerp(cam.pitch, CAM.pitch, k); cam.dist = lerp(cam.dist, CAM.dist, k);
+    if (Math.abs(cam.pitch - CAM.pitch) < 0.005 && Math.abs(cam.dist - CAM.dist) < 0.02) cam.reset = false;
+  }
   const portrait = innerHeight > innerWidth;
   const wide = G.phase === 'menu' || G.phase === 'over' || G.phase === 'tossResult';
+  const moving = G.phase === 'rolling' || G.phase === 'resolve';
+  let spread = 0;   // how far apart the interesting marbles are → gentle zoom-out
   if (wide) _v.set(0, 0, 0);
-  else if (G.phase === 'rolling' || G.phase === 'resolve') {
+  else if (moving) {
     let wx = 0, wz = 0, ws = 0;
     for (let i = 0; i < G.n; i++) { if (vis[i].mode !== 'field') continue; const w = 0.05 + Math.hypot(phys[i].vx, phys[i].vz) + (i === G.cur ? 0.3 : 0); wx += vis[i].x * w; wz += vis[i].z * w; ws += w; }
     if (ws > 0) _v.set(wx / ws, 0, wz / ws); else _v.set(vis[G.cur].x, 0, vis[G.cur].z);
-  } else _v.set(vis[G.cur].x, 0, vis[G.cur].z);
-  cam.focus.lerp(_v, 1 - Math.exp(-dt * (G.phase === 'rolling' ? 3 : 5)));
+    for (let i = 0; i < G.n; i++) {
+      if (vis[i].mode !== 'field' || (i !== G.cur && Math.hypot(phys[i].vx, phys[i].vz) < 0.05)) continue;
+      spread = Math.max(spread, Math.hypot(vis[i].x - _v.x, vis[i].z - _v.z));
+    }
+  } else {
+    _v.set(vis[G.cur].x, 0, vis[G.cur].z);
+    if (G.stage === 'main') { const o = nearestOpponent(G.cur); if (o >= 0) spread = Math.hypot(phys[o].x - phys[G.cur].x, phys[o].z - phys[G.cur].z) * 0.35; }
+  }
+  // follow the action with damping (softer while a fast marble is rolling)
+  cam.focus.lerp(_v, 1 - Math.exp(-dt * (G.phase === 'rolling' ? 2.6 : 4.5)));
+  cam.extra = lerp(cam.extra, clamp((spread - 3) * 0.55, 0, 14), 1 - Math.exp(-dt * 1.4));
   _f.set(Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
   let desired, look;
   if (G.phase === 'menu' || G.phase === 'over') {
     cam.yaw += dt * 0.07; cam.auto = false;
-    desired = _v.clone().addScaledVector(_f, -(portrait ? 21 : 16)).add(new THREE.Vector3(0, portrait ? 10 : 7, 0));
-    look = new THREE.Vector3(0, 0, 0); setShadowSize(16);
+    desired = _v.clone().addScaledVector(_f, -(portrait ? 34 : 27)).add(new THREE.Vector3(0, portrait ? 16 : 11, 0));
+    look = new THREE.Vector3(0, 0, 0); setShadowSize(26);
   } else if (cam.overview || G.phase === 'tossResult') {
-    desired = new THREE.Vector3().addScaledVector(_f, -9 * (portrait ? 1.4 : 1)).add(new THREE.Vector3(0, 21 * (portrait ? 1.4 : 1), 0));
-    look = _f.clone().multiplyScalar(1.5); setShadowSize(16);
+    const s = portrait ? 1.4 : 1;
+    desired = new THREE.Vector3().addScaledVector(_f, -14 * s).add(new THREE.Vector3(0, 34 * s, 0));
+    look = _f.clone().multiplyScalar(2.5); setShadowSize(26);
   } else {
-    const dist = cam.dist * (portrait ? 1.35 : 1) * (G.phase === 'rolling' || G.phase === 'resolve' ? 1.25 : 1);
-    desired = cam.focus.clone().addScaledVector(_f, -dist); desired.y = dist * 0.62;
-    look = cam.focus.clone().addScaledVector(_f, 2.4); setShadowSize(10);
+    const dist = (cam.dist + cam.extra) * (portrait ? 1.3 : 1);
+    const horiz = dist * Math.cos(cam.pitch), vert = dist * Math.sin(cam.pitch);
+    desired = cam.focus.clone().addScaledVector(_f, -horiz); desired.y = vert;
+    look = cam.focus.clone().addScaledVector(_f, 2.4 * Math.cos(cam.pitch));
+    setShadowSize(clamp(10 + cam.extra, 10, 26));
   }
-  cam.pos.lerp(desired, 1 - Math.exp(-dt * 4));
-  cam.look.lerp(look, 1 - Math.exp(-dt * 5));
+  const userDriving = !!orbit || cam.rot || cam.tilt;
+  cam.pos.lerp(desired, 1 - Math.exp(-dt * (userDriving ? 14 : 4)));
+  cam.look.lerp(look, 1 - Math.exp(-dt * (userDriving ? 14 : 5)));
   camera.position.copy(cam.pos);
   camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.6);
   if (cam.shake > 0.001) {
@@ -2320,6 +2557,30 @@ function updateDecals(t) {
   const p = G.players[G.cur];
   const wantHole = show && p && (G.stage === 'toss' || (G.khopRule && p.needKhop));
   holeRing.material.opacity = wantHole ? 0.45 + Math.sin(t * 6) * 0.35 : 0;
+  // বিঘত measuring rings (main game) + in-range markers
+  const moving = G.phase === 'rolling' || G.phase === 'resolve';
+  const main = G.stage === 'main' && !!p && !G.paused && vis[G.cur].mode === 'field' && (show || moving);
+  bighotGroup.visible = main;
+  const cv = vis[G.cur];
+  if (main) {
+    bighotGroup.position.set(cv.x, heightAt(cv.x, cv.z) + 0.03, cv.z);
+    bighotGroup.rotation.y = cam.yaw + Math.PI;   // labels always read upright from the camera
+    bighotMesh.material.opacity = show ? 0.8 : 0.4;
+  }
+  for (let i = 0; i < MAXP; i++) {
+    const mk = rangeMarks[i];
+    let on = false;
+    if (main && i < G.n && i !== G.cur && vis[i].mode === 'field' && !phys[i].cap) {
+      const d = Math.hypot(vis[i].x - cv.x, vis[i].z - cv.z);
+      if (d < GAP2) {
+        on = true;
+        mk.material.color.set(d < CFG.bighot ? 0xff6a2a : 0xffd166);
+        mk.material.opacity = 0.65 + Math.sin(t * 7) * 0.25;
+        mk.position.set(vis[i].x, heightAt(vis[i].x, vis[i].z) + 0.02, vis[i].z);
+      }
+    }
+    mk.visible = on;
+  }
 }
 let last = performance.now(), lastAimSend = 0;
 function frame(now) {
@@ -2373,7 +2634,7 @@ decorate();
 requestAnimationFrame(frame);
 
 // debug / automated-test hook
-window.__chora = { G, phys, vis, CFG, cam, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
+window.__chora = { G, phys, vis, CFG, cam, toScreen, rimR, GAP2, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
 </script>
 </body>
 </html>
