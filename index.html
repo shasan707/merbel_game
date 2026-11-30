@@ -73,6 +73,8 @@ button{font-family:inherit;cursor:pointer}
 .tools button.wide{width:auto;padding:0 12px;display:flex;gap:6px;align-items:center;font-size:18px}
 .tools button.wide span{font-size:12.5px;font-weight:700;line-height:1.1;max-width:72px;text-align:left}
 .tools button.on{background:#8a5a20}
+#bLoft.on{background:#2f7fa3;border-color:#8fdcff}
+@media (max-width:560px){#bReset span{display:none}#bReset{width:46px;padding:0;justify-content:center}}
 .hint{position:absolute;left:50%;bottom:max(70px,calc(env(safe-area-inset-bottom) + 70px));transform:translateX(-50%);
   background:rgba(30,18,8,.6);padding:7px 16px;border-radius:999px;font-size:clamp(12px,3.2vw,14px);text-align:center;
   max-width:92vw;transition:opacity .4s}
@@ -202,8 +204,9 @@ button{font-family:inherit;cursor:pointer}
   <div class="turn" id="turn"></div>
   <div class="power" id="power"><div class="pfill" id="pfill"></div></div>
   <div class="plabel" id="plabel">0%</div>
-  <div class="hint" id="hint">👆 নিজের মার্বেল ছুঁয়ে পেছনে টেনে ছেড়ে দাও · অন্য জায়গায় টানলে ক্যামেরা ঘোরে<small>Touch your marble, pull back &amp; release to flick · drag elsewhere to orbit/tilt · pinch or wheel to zoom</small></div>
+  <div class="hint" id="hint">👆 নিজের মার্বেল ছুঁয়ে পেছনে টেনে ছেড়ে দাও · দুই আঙুলে টানলে তুলে মারা 🌈 · অন্য জায়গায় টানলে ক্যামেরা ঘোরে<small>Touch your marble, pull back &amp; release · two fingers (or 🌈 / Shift) = lofted throw · drag elsewhere to orbit · pinch/wheel to zoom</small></div>
   <div class="tools">
+    <button id="bLoft" class="wide" title="গড়ানো / তোলা · Ground roll / Lofted throw (L) — or pull with two fingers">⚪<span>গড়ানো<br>Ground</span></button>
     <button id="bReset" class="wide" title="ক্যামেরা ঠিক করুন · Reset view (R)">🎥<span>ক্যামেরা ঠিক করুন</span></button>
     <button id="bView" title="Overview (V)">🗺️</button>
     <button id="bMute" title="Sound (M)">🔊</button>
@@ -273,7 +276,9 @@ button{font-family:inherit;cursor:pointer}
         <li>৫, ১০, ১৫-তে আগে মাঝের খোপে মার্বেল ফেলতে হবে। <small>At 5/10/15, drop into the Khop to unlock more hits.</small></li>
         <li>জোরে ধাক্কায় মার্বেল ক্ষয় হয়, ফাটে — ০% হলে ভেঙে যায়: নতুন মার্বেলের জন্য −২ পয়েন্ট। <small>Hard hits wear and crack both marbles; at 0% it shatters: −2 points for a fresh one.</small></li>
         <li>দেড় বিঘত নিয়ম: মারার আগে কোনো মার্বেল তোমার দেড় বিঘতের মধ্যে থাকলে দূরে সরে যায়। <small>1.5-bighot rule: no marble may sit within 1.5 hand-spans of yours when your turn starts.</small></li>
-        <li>মাঠের কিনারা এবড়োখেবড়ো মাটি আর ইট — দেয়াল ঘেঁষে গড়িয়ে মারা যায় না। <small>The rough mud-and-brick border scrubs speed and kicks marbles off at odd angles.</small></li>
+        <li>মাঠের কিনারা এবড়োখেবড়ো মাটি আর ইট, বটগাছ-আমগাছের পাশে দাগ ভেতরে বেঁকে গেছে, শেকড় মাঠে ঢুকে আছে। <small>The rough border bends in around the banyan and mango trees; their roots and the mud edge knock marbles off line.</small></li>
+        <li>মাটির ঢিপলা গড়ানো মার্বেলকে বাঁকিয়ে দেয় বা লাফিয়ে তোলে। দুই আঙুলে টানলে (বা 🌈) মার্বেল উঁচু করে ছোঁড়া যায় — ঢিপলা আর মার্বেলের ওপর দিয়ে। <small>Dirt clods deflect or bounce rolling marbles. Pull with two fingers (or 🌈 / Shift) for a lofted throw over them; landing right on a marble counts and hits harder.</small></li>
+        <li>একই গুটিতে টানা ৩ বারের বেশি হিট নয় — অন্য গুটিতে মারো বা খোপে ফেলো। দুজনের খেলায় ৩য় হিটের পর পালা বদল। <small>Max 3 hits in a row on the same marble: hit another one or drop into the Khop. In 1v1 the 3rd hit scores and then the turn passes.</small></li>
         <li>প্রথমে ১৫ বা ২০ পয়েন্ট — জয়! <small>First to 15 or 20 wins.</small></li>
       </ul>
     </details>
@@ -333,6 +338,10 @@ const CFG = {
   wallScrub: 0.55,      // … keeps only this much of the sliding (tangential) speed …
   wallJitter: 0.35,     // … and kicks the rebound by up to ±0.35 rad (deterministic "random")
   rimRough: 2.6,        // extra rolling resistance in the rough strip along the border
+  clodRest: 0.25, clodScrub: 0.82, rootRest: 0.4, bumpJitter: 0.22,   // dirt clods & tree roots: dull, lumpy deflection
+  hopV: 3.0, hopK: 0.42, hopMax: 2.4, hopKeepN: 0.5, hopKeepT: 0.85,     // … fast marbles ride up and hop over instead
+  airDrag: 0.04, landMin: 1.3, landBounce: 0.3, landKeep: 0.6, landRoll: 0.78,   // lofted marbles landing on soft dirt
+  aerialDmg: 1.6,       // a marble dropped from the air onto another one does extra wear damage
   minShot: 0.8, maxShot: 17, dt: 1 / 120,
   milestones: [5, 10, 15],
   bighot: 3.5,          // 1 বিঘত (hand-span) in world units; spacing rules use দেড় (1.5) বিঘত
@@ -384,27 +393,82 @@ const RIM = (() => {
   }
   return bumps;
 })();
-const RIM_MIN = CFG.arenaR - 1.9;   // the border is never closer than this
-function rimR(nx, nz) {
+const RIM_OUT = CFG.arenaR - 1.9;   // the lumpy mud border alone is never closer than this
+function rimBase(nx, nz) {
   let r = CFG.arenaR;
   for (let k = 0; k < RIM.length; k++) {
     const b = RIM[k], dt = nx * b.ux + nz * b.uz;
     if (dt > b.c) { const w = (dt - b.c) / (1 - b.c); r += b.amp * w * w * (3 - 2 * w); }
   }
-  return r < RIM_MIN ? RIM_MIN : r > CFG.arenaR + 1.3 ? CFG.arenaR + 1.3 : r;
+  return r < RIM_OUT ? RIM_OUT : r > CFG.arenaR + 1.3 ? CFG.arenaR + 1.3 : r;
+}
+/* ---------- অসমান গ্রামীণ মাঠ: village trees the boundary was scratched around ----------
+   A big বটগাছ (banyan) and an আমগাছ (mango) stand at the edge of the ground. The boundary line bends
+   inward around each trunk (a deep, smooth dent), and their surface roots reach into the field. */
+const TREES = [
+  { kind: 'banyan', a: 0.35, depth: 4.4, half: 0.3, trunkR: 1.45, roots: 7, rootR: 0.3, lens: [1.9, 1.6, 1.3], seed: 11 },
+  { kind: 'mango', a: -1.95, depth: 2.7, half: 0.19, trunkR: 0.62, roots: 5, rootR: 0.2, lens: [1.3, 1.05, 0.8], seed: 23 },
+].map((t) => ({ ...t, ux: Math.cos(t.a), uz: Math.sin(t.a), c: 1 - (t.half * t.half) / 2, x: 0, z: 0, segs: [], rootVis: [], b2: 0 }));
+function treeIndent(nx, nz) {
+  let s = 0;
+  for (let k = 0; k < TREES.length; k++) {
+    const t = TREES[k], dt = nx * t.ux + nz * t.uz;
+    if (dt > t.c) { const w = (dt - t.c) / (1 - t.c); s += t.depth * w * w * (3 - 2 * w); }
+  }
+  return s;
+}
+const rimR = (nx, nz) => rimBase(nx, nz) - treeIndent(nx, nz);
+const RIM_MIN = RIM_OUT - Math.max(...TREES.map((t) => t.depth));   // the border is never closer than this
+const rimAt = (x, z) => { const d = Math.hypot(x, z) || 1; return rimR(x / d, z / d); };
+// distance from (x, z) to the nearest tree-root segment surface (visual roots when all = true)
+function rootDist(x, z, all) {
+  let best = 99;
+  for (const t of TREES) for (const s of all ? t.rootVis : t.segs) {
+    const ex = s.bx - s.ax, ez = s.bz - s.az, l2 = ex * ex + ez * ez || 1;
+    const u = clamp(((x - s.ax) * ex + (z - s.az) * ez) / l2, 0, 1);
+    best = Math.min(best, Math.hypot(x - s.ax - ex * u, z - s.az - ez * u) - (s.r0 + s.r1) / 2);
+  }
+  return best;
 }
 
 /* Seeded world layout — identical on every client */
 const WORLD = (() => {
   const rng = mulberry32(20241);
-  const bricks = [], grass = [], rimBricks = [];
+  const bricks = [], grass = [], rimBricks = [], clods = [];
   // keep the toss lane (দাগ → খোপ) and the throw line clear
   const inLane = (x, z, pad) => Math.hypot(x, z - clamp(z, 0, CFG.baseZ)) < pad || (z > CFG.baseZ - 2.2 && Math.abs(x) < 11);
+  // trees first: the trunk stands just outside the dented border; roots fan out into the field
+  for (const t of TREES) {
+    const td = rimBase(t.ux, t.uz) - t.depth + t.trunkR + 1.0;
+    t.x = t.ux * td; t.z = t.uz * td;
+    const r = mulberry32(t.seed * 977), inA = Math.atan2(-t.uz, -t.ux);
+    const nOut = t.kind === 'banyan' ? 2 : 1, nIn = t.roots - nOut;
+    for (let k = 0; k < t.roots; k++) {
+      const out = k >= nIn;
+      let ang = out ? inA + Math.PI + (r() - 0.5) * 1.6 : inA + ((k + 0.5) / nIn - 0.5) * 2.3 + (r() - 0.5) * 0.25;
+      let x = t.x + Math.cos(ang) * t.trunkR * 0.8, z = t.z + Math.sin(ang) * t.trunkR * 0.8, rad = t.rootR * (0.8 + r() * 0.4);
+      for (let s = 0; s < t.lens.length; s++) {
+        ang += (r() - 0.5) * 0.55;
+        const L = t.lens[s] * (0.8 + r() * 0.45), bx = x + Math.cos(ang) * L, bz = z + Math.sin(ang) * L, r1 = rad * 0.66;
+        const seg = { ax: x, az: z, bx, bz, r0: rad, r1 };
+        t.rootVis.push(seg);
+        // only the parts that reach inside the boundary matter for play
+        if (Math.hypot(bx, bz) < rimAt(bx, bz) + 0.4 || Math.hypot(x, z) < rimAt(x, z) + 0.4) {
+          const ex = bx - x, ez = bz - z;
+          t.segs.push({ ...seg, ex, ez, l2: ex * ex + ez * ez, r: (rad + r1) * 0.42, h: (rad + r1) * 0.6 });
+        }
+        x = bx; z = bz; rad = r1;
+      }
+    }
+    let b = 0; for (const s of t.segs) b = Math.max(b, Math.hypot(s.ax - t.x, s.az - t.z), Math.hypot(s.bx - t.x, s.bz - t.z));
+    t.b2 = (b + 0.8) * (b + 0.8);
+  }
   let tries = 0;
   while (bricks.length < 18 && tries++ < 4000) {
     const a = rng() * TAU, d = 2.6 + rng() * (CFG.arenaR - 5);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.2 + rng() * 0.17;
     if (inLane(x, z, 1.6)) continue;
+    if (d > rimAt(x, z) - 2.5 || rootDist(x, z, true) < 1) continue;
     if (bricks.some((b) => Math.hypot(b.x - x, b.z - z) < 2.6)) continue;
     bricks.push({ x, z, r, rot: rng() * Math.PI, h: 0.1 + rng() * 0.1 });
   }
@@ -413,10 +477,11 @@ const WORLD = (() => {
     const a = rng() * TAU, d = 3 + rng() * (CFG.arenaR - 5.5);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, r = 0.9 + rng() * 1.7;
     if (inLane(x, z, r + 0.5)) continue;
+    if (d + r > rimAt(x, z) - 0.6) continue;
     if (grass.some((g) => Math.hypot(g.x - x, g.z - z) < g.r + r + 0.5)) continue;
     grass.push({ x, z, r });
   }
-  // half-buried brick chunks scattered along the border
+  // half-buried brick chunks scattered along the border (not where the trees and roots are)
   tries = 0;
   while (rimBricks.length < 40 && tries++ < 4000) {
     let nx = rng() * 2 - 1, nz = rng() * 2 - 1; const l = Math.sqrt(nx * nx + nz * nz);
@@ -425,10 +490,26 @@ const WORLD = (() => {
     const r = 0.22 + rng() * 0.26, d = rimR(nx, nz) - 0.15 + rng() * 0.3;
     const x = nx * d, z = nz * d;
     if (z > CFG.baseZ - 1.5 && Math.abs(x) < 11) continue;
+    if (treeIndent(nx, nz) > 0.25) continue;
     if (rimBricks.some((b) => Math.hypot(b.x - x, b.z - z) < 1.1)) continue;
     rimBricks.push({ x, z, r, rot: rng() * Math.PI, h: 0.14 + rng() * 0.14 });
   }
-  return { bricks, grass, rimBricks };
+  // মাটির ঢিপলা: dirt clods — 3–4 small ones guarding the khop, the rest out in the open
+  const qr = mulberry32(5150);
+  const nNear = 3 + (qr() < 0.6 ? 1 : 0), nAll = 9 + Math.floor(qr() * 4);
+  tries = 0;
+  while (clods.length < nAll && tries++ < 6000) {
+    const near = clods.length < nNear;
+    const a = qr() * TAU, d = near ? 1.95 + qr() * 1.5 : 5 + qr() * (RIM_OUT - 9);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const r = near ? 0.3 + qr() * 0.14 : 0.34 + qr() * 0.3, h = near ? 0.2 + qr() * 0.08 : 0.22 + qr() * 0.16;
+    if (inLane(x, z, r + (near ? 0.9 : 1.6))) continue;
+    if (d + r > rimAt(x, z) - 2.4 || rootDist(x, z, true) < r + 1.2) continue;
+    if (bricks.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + r + 1.4)) continue;
+    if (clods.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r + (near ? 1.1 : 3))) continue;
+    clods.push({ x, z, r, h, rot: qr() * TAU, near });
+  }
+  return { bricks, grass, rimBricks, clods };
 })();
 
 /* =====================================================================
@@ -455,11 +536,113 @@ function frictionAt(x, z, d) {
   }
   return f;
 }
+// irregular mud border (+ the half-buried bricks along it); low = the marble is near the ground
+function rimCollide(m, i, d, ev, low) {
+  const R = CFG.R, nx = m.x / d, nz = m.z / d, lim = rimR(nx, nz) - R;
+  if (d > lim) {
+    // local wall normal from the border shape (sample the border a little either side)
+    const ax = nx * RIM_CE - nz * RIM_SE, az = nx * RIM_SE + nz * RIM_CE;
+    const bx = nx * RIM_CE + nz * RIM_SE, bz = -nx * RIM_SE + nz * RIM_CE;
+    const ra = rimR(ax, az), rb = rimR(bx, bz);
+    let tx = ax * ra - bx * rb, tz = az * ra - bz * rb; const tl = Math.sqrt(tx * tx + tz * tz) || 1; tx /= tl; tz /= tl;
+    let Nx = tz, Nz = -tx; if (Nx * nx + Nz * nz < 0) { Nx = -Nx; Nz = -Nz; }   // outward normal
+    const vn = m.vx * Nx + m.vz * Nz;
+    if (vn > 0) {
+      // rough dirt: weak bounce, scrubbed sliding speed, and an irregular kick
+      const vtx = m.vx - vn * Nx, vtz = m.vz - vn * Nz;
+      let ox = vtx * CFG.wallScrub - CFG.wallRest * vn * Nx, oz = vtz * CFG.wallScrub - CFG.wallRest * vn * Nz;
+      const j = (hash2(m.x, m.z) - 0.5) * 2 * CFG.wallJitter, cj = dcos(j), sj = dsin(j);
+      const rx = ox * cj - oz * sj, rz = ox * sj + oz * cj;
+      if (rx * Nx + rz * Nz < 0) { ox = rx; oz = rz; }   // keep the kick only if it still points back into the field
+      m.vx = ox; m.vz = oz;
+      if (ev) ev.push({ t: 'wall', i, s: vn, x: m.x, z: m.z });
+    }
+    m.x = nx * lim; m.z = nz * lim;
+  }
+  if (!low) return;
+  const RB = WORLD.rimBricks;
+  for (let k = 0; k < RB.length; k++) {
+    const b = RB[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
+    if (d2 < rr * rr) {
+      const dd = Math.sqrt(d2) || 1e-6, bnx = dx / dd, bnz = dz / dd, vn = m.vx * bnx + m.vz * bnz;
+      if (vn < 0) { m.vx -= (1 + CFG.brickRest) * vn * bnx; m.vz -= (1 + CFG.brickRest) * vn * bnz; if (ev) ev.push({ t: 'brick', i, s: -vn, x: b.x + bnx * b.r, z: b.z + bnz * b.r }); }
+      m.x = b.x + bnx * rr; m.z = b.z + bnz * rr;
+    }
+  }
+}
+function brickCollide(m, i, ev) {
+  const B = WORLD.bricks, R = CFG.R;
+  for (let k = 0; k < B.length; k++) {
+    const b = B[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
+    if (d2 < rr * rr) {
+      const dd = Math.sqrt(d2) || 1e-6, nx = dx / dd, nz = dz / dd, vn = m.vx * nx + m.vz * nz;
+      if (vn < 0) { m.vx -= (1 + CFG.brickRest) * vn * nx; m.vz -= (1 + CFG.brickRest) * vn * nz; if (ev) ev.push({ t: 'brick', i, s: -vn, x: b.x + nx * b.r, z: b.z + nz * b.r }); }
+      m.x = b.x + nx * rr; m.z = b.z + nz * rr;
+    }
+  }
+}
+/* A soft lump in the way — a মাটির ঢিপলা (dirt clod) or a tree root.
+   (cx, cz) = the nearest point of its core, rr = contact distance, h = how tall it is.
+   Slow marbles bounce off dully at a lumpy angle; fast ones ride up and hop over, losing momentum.
+   A marble that has come down right on top of it just rolls off. */
+function bumpOff(m, i, cx, cz, rr, h, rest, ev, kind) {
+  let dx = m.x - cx, dz = m.z - cz; const d2 = dx * dx + dz * dz;
+  if (d2 >= rr * rr) return;
+  let dd = Math.sqrt(d2); if (dd < 1e-6) { dx = 1; dz = 0; dd = 1; }
+  const nx = dx / dd, nz = dz / dd, vn = m.vx * nx + m.vz * nz;
+  if (vn < 0) {
+    const vin = -vn, tx = m.vx - vn * nx, tz = m.vz - vn * nz;
+    if (d2 < rr * rr * 0.3) { m.vx = tx; m.vz = tz; }                      // on top: just roll off
+    else {
+      const j = (hash2(m.x, m.z) - 0.5) * 2 * CFG.bumpJitter, cj = dcos(j), sj = dsin(j);
+      const hop = vin > CFG.hopV * Math.sqrt(h / 0.3);
+      let ox, oz;
+      if (hop) { ox = tx * CFG.hopKeepT + vn * nx * CFG.hopKeepN; oz = tz * CFG.hopKeepT + vn * nz * CFG.hopKeepN; }
+      else { ox = tx * CFG.clodScrub - rest * vn * nx; oz = tz * CFG.clodScrub - rest * vn * nz; }
+      const rx = ox * cj - oz * sj, rz = ox * sj + oz * cj;
+      if (hop || rx * nx + rz * nz > 0) { ox = rx; oz = rz; }
+      m.vx = ox; m.vz = oz;
+      if (ev) ev.push({ t: 'bump', i, s: vin, x: cx + nx * (rr - CFG.R), z: cz + nz * (rr - CFG.R), kind, hop });
+      if (hop) { const vy = vin * CFG.hopK; m.vy = vy < CFG.hopMax ? vy : CFG.hopMax; m.y = h * 0.5; return; }
+    }
+  }
+  m.x = cx + nx * rr; m.z = cz + nz * rr;
+}
+function obstacleCollide(m, i, ev) {
+  const C = WORLD.clods, R = CFG.R;
+  for (let k = 0; k < C.length && m.vy === 0; k++) { const c = C[k]; bumpOff(m, i, c.x, c.z, R + c.r, c.h, CFG.clodRest, ev, 'clod'); }
+  for (let k = 0; k < TREES.length && m.vy === 0; k++) {
+    const t = TREES[k], ex = m.x - t.x, ez = m.z - t.z;
+    if (ex * ex + ez * ez > t.b2) continue;
+    for (let q = 0; q < t.segs.length && m.vy === 0; q++) {
+      const s = t.segs[q];
+      let u = ((m.x - s.ax) * s.ex + (m.z - s.az) * s.ez) / s.l2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+      bumpOff(m, i, s.ax + s.ex * u, s.az + s.ez * u, R + s.r, s.h, CFG.rootRest, ev, 'root');
+    }
+  }
+}
 function physStep(ms, dt, ev) {
   const R = CFG.R, HR = CFG.holeR, HR2 = HR * HR, n = ms.length;
   for (let i = 0; i < n; i++) {
     const m = ms[i];
     if (m.cap || m.out) continue;
+    if (m.vy !== 0 || m.y > 0) {
+      // in the air: a lofted throw or a hop off a clod / root
+      m.vy -= CFG.g * dt;
+      const k = 1 - CFG.airDrag * dt; m.vx *= k; m.vz *= k;
+      m.x += m.vx * dt; m.z += m.vz * dt; m.y += m.vy * dt;
+      const d = Math.sqrt(m.x * m.x + m.z * m.z), gl = d < HR ? bowlY(d) : 0;
+      if (m.y <= gl) {
+        // touch-down on soft dirt: a dull thud, a small bounce, most of the speed soaked up
+        const imp = -m.vy;
+        if (imp > CFG.landMin) { m.vy = imp * CFG.landBounce; m.y = gl; m.vx *= CFG.landKeep; m.vz *= CFG.landKeep; }
+        else { m.vy = 0; m.y = 0; m.vx *= CFG.landRoll; m.vz *= CFG.landRoll; }
+        if (ev) ev.push({ t: 'land', i, s: imp, x: m.x, z: m.z });
+      }
+      if (d > RIM_MIN - R) rimCollide(m, i, d, ev, m.y < 0.25);
+      if (m.y < 0.2) brickCollide(m, i, ev);
+      continue;
+    }
     let d = Math.sqrt(m.x * m.x + m.z * m.z);
     if (d < HR && d > 1e-5) {
       const slope = 2 * CFG.holeDepth * d / HR2;
@@ -477,98 +660,84 @@ function physStep(ms, dt, ev) {
       const h = -bowlY(d);
       if (sp * sp < (10 / 7) * CFG.g * h * 0.8) { m.cap = true; m.vx = 0; m.vz = 0; if (ev) ev.push({ t: 'hole', i }); continue; }
     }
-    if (d > RIM_MIN - R) {
-      // irregular mud border
-      const nx = m.x / d, nz = m.z / d, lim = rimR(nx, nz) - R;
-      if (d > lim) {
-        // local wall normal from the border shape (sample the border a little either side)
-        const ax = nx * RIM_CE - nz * RIM_SE, az = nx * RIM_SE + nz * RIM_CE;
-        const bx = nx * RIM_CE + nz * RIM_SE, bz = -nx * RIM_SE + nz * RIM_CE;
-        const ra = rimR(ax, az), rb = rimR(bx, bz);
-        let tx = ax * ra - bx * rb, tz = az * ra - bz * rb; const tl = Math.sqrt(tx * tx + tz * tz) || 1; tx /= tl; tz /= tl;
-        let Nx = tz, Nz = -tx; if (Nx * nx + Nz * nz < 0) { Nx = -Nx; Nz = -Nz; }   // outward normal
-        const vn = m.vx * Nx + m.vz * Nz;
-        if (vn > 0) {
-          // rough dirt: weak bounce, scrubbed sliding speed, and an irregular kick
-          const vtx = m.vx - vn * Nx, vtz = m.vz - vn * Nz;
-          let ox = vtx * CFG.wallScrub - CFG.wallRest * vn * Nx, oz = vtz * CFG.wallScrub - CFG.wallRest * vn * Nz;
-          const j = (hash2(m.x, m.z) - 0.5) * 2 * CFG.wallJitter, cj = dcos(j), sj = dsin(j);
-          const rx = ox * cj - oz * sj, rz = ox * sj + oz * cj;
-          if (rx * Nx + rz * Nz < 0) { ox = rx; oz = rz; }   // keep the kick only if it still points back into the field
-          m.vx = ox; m.vz = oz;
-          if (ev) ev.push({ t: 'wall', i, s: vn, x: m.x, z: m.z });
-        }
-        m.x = nx * lim; m.z = nz * lim;
-      }
-      const RB = WORLD.rimBricks;
-      for (let k = 0; k < RB.length; k++) {
-        const b = RB[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
-        if (d2 < rr * rr) {
-          const dd = Math.sqrt(d2) || 1e-6, bnx = dx / dd, bnz = dz / dd, vn = m.vx * bnx + m.vz * bnz;
-          if (vn < 0) { m.vx -= (1 + CFG.brickRest) * vn * bnx; m.vz -= (1 + CFG.brickRest) * vn * bnz; if (ev) ev.push({ t: 'brick', i, s: -vn, x: b.x + bnx * b.r, z: b.z + bnz * b.r }); }
-          m.x = b.x + bnx * rr; m.z = b.z + bnz * rr;
-        }
-      }
-    }
-    const B = WORLD.bricks;
-    for (let k = 0; k < B.length; k++) {
-      const b = B[k], dx = m.x - b.x, dz = m.z - b.z, rr = R + b.r, d2 = dx * dx + dz * dz;
-      if (d2 < rr * rr) {
-        const dd = Math.sqrt(d2) || 1e-6, nx = dx / dd, nz = dz / dd, vn = m.vx * nx + m.vz * nz;
-        if (vn < 0) { m.vx -= (1 + CFG.brickRest) * vn * nx; m.vz -= (1 + CFG.brickRest) * vn * nz; if (ev) ev.push({ t: 'brick', i, s: -vn, x: b.x + nx * b.r, z: b.z + nz * b.r }); }
-        m.x = b.x + nx * rr; m.z = b.z + nz * rr;
-      }
-    }
-    if (sp < CFG.stopSpeed && d >= HR) { m.vx = 0; m.vz = 0; }
+    brickCollide(m, i, ev);
+    obstacleCollide(m, i, ev);   // clods & roots first — the boundary always has the last word
+    if (d > RIM_MIN - R - 0.6) { const dn = Math.sqrt(m.x * m.x + m.z * m.z); rimCollide(m, i, dn, ev, true); }
+    if (sp < CFG.stopSpeed && d >= HR && m.vy === 0) { m.vx = 0; m.vz = 0; }
   }
+  // marble ↔ marble (3D: a lofted marble can come down right on top of another one)
   for (let i = 0; i < n; i++) {
     const a = ms[i]; if (a.cap || a.out) continue;
+    const aAir = a.vy !== 0 || a.y > 0;
     for (let j = i + 1; j < n; j++) {
       const b = ms[j]; if (b.cap || b.out) continue;
-      const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, md = 2 * R;
+      const bAir = b.vy !== 0 || b.y > 0;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d2 = dx * dx + dy * dy + dz * dz, md = 2 * R;
       if (d2 < md * md && d2 > 1e-12) {
-        const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
-        const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d;
+        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny + (b.vz - a.vz) * nz;
         if (vn < 0) {
-          const si = Math.sqrt(a.vx * a.vx + a.vz * a.vz), sj = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+          const si = Math.sqrt(a.vx * a.vx + a.vz * a.vz + a.vy * a.vy), sj = Math.sqrt(b.vx * b.vx + b.vz * b.vz + b.vy * b.vy);
           const jimp = -(1 + CFG.rest) * vn / 2;
           a.vx -= jimp * nx; a.vz -= jimp * nz; b.vx += jimp * nx; b.vz += jimp * nz;
-          if (ev) ev.push({ t: 'hit', i, j, s: -vn, si, sj, x: a.x + nx * R, z: a.z + nz * R });
+          if (aAir) a.vy -= jimp * ny;   // a marble on the ground can't be pushed into it — the dirt takes that part
+          if (bAir) b.vy += jimp * ny;
+          if (ev) ev.push({ t: 'hit', i, j, s: -vn, si, sj, x: a.x + nx * R, y: a.y + ny * R, z: a.z + nz * R, air: aAir || bAir });
         }
         const pen = (md - d) / 2;
         a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
+        if (aAir) a.y -= ny * pen;
+        if (bAir) b.y += ny * pen;
       }
     }
   }
 }
-const cloneMs = (ms) => ms.map((m) => ({ x: m.x, z: m.z, vx: m.vx, vz: m.vz, cap: m.cap, out: m.out }));
+const cloneMs = (ms) => ms.map((m) => ({ x: m.x, z: m.z, y: m.y, vx: m.vx, vz: m.vz, vy: m.vy, cap: m.cap, out: m.out }));
 function isRest(ms) {
   const HR2 = CFG.holeR * CFG.holeR;
-  for (const m of ms) { if (m.cap || m.out) continue; if (m.vx !== 0 || m.vz !== 0) return false; if (m.x * m.x + m.z * m.z < HR2) return false; }
+  for (const m of ms) {
+    if (m.cap || m.out) continue;
+    if (m.vx !== 0 || m.vz !== 0 || m.vy !== 0 || m.y !== 0) return false;
+    if (m.x * m.x + m.z * m.z < HR2) return false;
+  }
   return true;
 }
-function simulateShot(ms0, shooter, vx, vz, maxSteps = 1100) {
-  const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz;
+function simulateShot(ms0, shooter, vx, vz, vy = 0, maxSteps = 1100) {
+  const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz; ms[shooter].vy = vy;
   const ev = [];
   for (let s = 0; s < maxSteps; s++) { physStep(ms, CFG.dt, ev); if (isRest(ms)) break; }
   return { ms, ev };
 }
 const shotSpeed = (p) => CFG.minShot + (CFG.maxShot - CFG.minShot) * Math.pow(clamp(p, 0, 1), 1.25);
-function computePreview(ms0, shooter, vx, vz, maxLen) {
-  const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz;
-  const ev = [], pts = [];
-  let len = 0, acc = 0, px = ms[shooter].x, pz = ms[shooter].z, contact = null;
+/* দুই আঙুলে তুলে মারা — the lofted throw: launched at ~47°, sails over clods, roots and marbles,
+   lands with a soft thud and rolls on a little. */
+const LOFT = { ang: 0.82, min: 1.6, max: 10.5 };
+const LOFT_C = Math.cos(LOFT.ang), LOFT_S = Math.sin(LOFT.ang);
+const loftSpeed = (p) => LOFT.min + (LOFT.max - LOFT.min) * Math.pow(clamp(p, 0, 1), 1.1);
+function shotVel(dx, dz, p, loft) {
+  if (!loft) { const v = shotSpeed(p); return { vx: dx * v, vz: dz * v, vy: 0 }; }
+  const s = loftSpeed(p);
+  return { vx: dx * s * LOFT_C, vz: dz * s * LOFT_C, vy: s * LOFT_S };
+}
+// the path the shooter will take; pts = [x, y|null, z, …] (y = height while in the air)
+function computePreview(ms0, shooter, vx, vz, vy, maxLen, stopAtLanding) {
+  const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz; ms[shooter].vy = vy;
+  const ev = [], pts = [], step = vy > 0 ? 0.34 : 0.3;
+  let len = 0, acc = 0, px = ms[shooter].x, py = 0, pz = ms[shooter].z, contact = null, land = null;
   for (let s = 0; s < 1500; s++) {
     ev.length = 0; physStep(ms, CFG.dt, ev);
-    const m = ms[shooter], dl = Math.hypot(m.x - px, m.z - pz);
-    len += dl; acc += dl; px = m.x; pz = m.z;
-    if (acc >= 0.3) { acc = 0; pts.push(m.x, m.z); }
+    const m = ms[shooter], air = m.vy !== 0 || m.y > 0;
+    const dl = Math.hypot(m.x - px, m.y - py, m.z - pz);
+    if (!(vy > 0 && !land)) len += dl;   // a lofted throw always shows its whole flight
+    acc += dl; px = m.x; py = m.y; pz = m.z;
+    if (acc >= step) { acc = 0; pts.push(m.x, air ? m.y : null, m.z); }
     const h = ev.find((e) => e.t === 'hit' && (e.i === shooter || e.j === shooter));
     if (h) { const o = h.i === shooter ? h.j : h.i; contact = { x: m.x, z: m.z, o, ox: ms[o].x, oz: ms[o].z, ovx: ms[o].vx, ovz: ms[o].vz }; break; }
+    if (!land && ev.some((e) => e.t === 'land' && e.i === shooter)) { land = { x: m.x, z: m.z }; if (stopAtLanding) break; }
     if (m.cap) break;
     if (len > maxLen || isRest(ms)) break;
   }
-  return { pts, contact };
+  return { pts, contact, land };
 }
 /* durability loss from a marble–marble impact (relative normal speed) */
 /* Durability loss for one marble in a marble–marble impact.
@@ -661,9 +830,9 @@ function heightAt(x, z) {
   if (d < CFG.holeR) return bowlY(d);
   let y = 0.045 * Math.exp(-Math.pow((d - CFG.holeR - 0.16) / 0.13, 2));
   if (d > RIM_MIN - 1.5) {
-    // the berm follows the irregular border; inward lumps rise a little higher
-    const rb = rimR(x / d, z / d), rd = d - (rb + 0.5);
-    y += (0.32 + Math.max(0, CFG.arenaR - rb) * 0.12) * Math.exp(-rd * rd / 0.35);
+    // the berm follows the irregular border; inward lumps rise a little higher; by the trees it stays low (roots instead)
+    const nx = x / d, nz = z / d, base = rimBase(nx, nz), ti = treeIndent(nx, nz), rb = base - ti, rd = d - (rb + 0.5);
+    y += lerp(0.32 + Math.max(0, CFG.arenaR - base) * 0.12, 0.12, clamp(ti / 1.5, 0, 1)) * Math.exp(-rd * rd / 0.35);
     const lump = d - rb; if (lump > -0.9 && lump < 2) y += 0.05 * Math.sin(x * 3.1 + z * 2.3) * Math.cos(z * 2.7 - x * 1.9) * (1 - Math.abs(lump - 0.5) / 1.5);
   }
   if (d > CFG.arenaR + 1.2) {
@@ -755,7 +924,28 @@ function makeGroundTexture() {
     g.globalAlpha = 0.5; g.fillStyle = ['#a8452b', '#c0653d', '#8e3a22'][k % 3];
     g.beginPath(); g.arc(P(nx * rb), P(nz * rb), 0.8 + Math.random() * 2, 0, TAU); g.fill();
   }
-  // stick-scratched boundary line, following the lumpy border
+  // shade, fallen leaves and root-trampled soil under the trees
+  for (const t of TREES) {
+    const R0 = t.kind === 'banyan' ? 8 : 4.5;
+    const sg = g.createRadialGradient(P(t.x), P(t.z), 0, P(t.x), P(t.z), R0 * u);
+    sg.addColorStop(0, 'rgba(40,26,14,0.45)'); sg.addColorStop(0.6, 'rgba(48,32,18,0.25)'); sg.addColorStop(1, 'rgba(48,32,18,0)');
+    g.globalAlpha = 1; g.fillStyle = sg; g.beginPath(); g.arc(P(t.x), P(t.z), R0 * u, 0, TAU); g.fill();
+    for (let k = 0; k < (t.kind === 'banyan' ? 900 : 420); k++) {
+      const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * R0 * u;
+      g.globalAlpha = 0.55; g.fillStyle = ['#6b5a22', '#8a6d2a', '#4e5a1e', '#a0752e', '#5b3d1e'][k % 5];
+      g.beginPath(); g.ellipse(P(t.x) + Math.cos(a) * rr, P(t.z) + Math.sin(a) * rr, 2.4 + Math.random() * 2, 1 + Math.random(), Math.random() * 3, 0, TAU); g.fill();
+    }
+  }
+  // dirt clods: a scuffed ring of loose soil and crumbs round each one
+  for (const c of WORLD.clods) {
+    g.globalAlpha = 0.35; g.fillStyle = '#4a311c'; g.beginPath(); g.ellipse(P(c.x), P(c.z), c.r * u * 1.5, c.r * u * 1.3, c.rot, 0, TAU); g.fill();
+    for (let k = 0; k < 40; k++) {
+      const a = Math.random() * TAU, rr = (c.r + Math.random() * 0.9) * u;
+      g.globalAlpha = 0.5; g.fillStyle = ['#3e2a19', '#6b4a2e', '#8d6a46'][k % 3];
+      g.beginPath(); g.arc(P(c.x) + Math.cos(a) * rr, P(c.z) + Math.sin(a) * rr, 0.8 + Math.random() * 2.2, 0, TAU); g.fill();
+    }
+  }
+  // stick-scratched boundary line, following the lumpy border (and bending round the trees)
   g.globalAlpha = 0.55; g.strokeStyle = '#3a2413'; g.lineWidth = 3;
   g.beginPath();
   for (let k = 0; k <= 400; k++) {
@@ -826,7 +1016,7 @@ function buildGrass() {
   geo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 0, 2, 1, 1, 2, 3, 2, 4, 3]);
   const mat = new THREE.MeshLambertMaterial();
   const inside = WORLD.grass.reduce((s, p) => s + Math.round(p.r * p.r * 110), 0);
-  const N = inside + 6500;
+  const N = inside + 1350 + 6500;
   const mesh = new THREE.InstancedMesh(geo, mat, N);
   const o = new THREE.Object3D(), col = new THREE.Color();
   const greens = [0x5f7a2a, 0x7c9634, 0x4e6e22, 0x9a9a4a, 0x6b8a2e];
@@ -842,6 +1032,16 @@ function buildGrass() {
   for (const p of WORLD.grass) {
     const c = Math.round(p.r * p.r * 110);
     for (let k = 0; k < c; k++) { const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * p.r; put(p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr, 0.05 + Math.random() * 0.1, 0.03 + Math.random() * 0.02); }
+  }
+  // tufts round the tree bases, creeping just over the boundary line
+  for (const t of TREES) {
+    const c = t.kind === 'banyan' ? 900 : 450;
+    for (let k = 0; k < c; k++) {
+      const a = Math.random() * TAU, rr = t.trunkR + 0.2 + Math.pow(Math.random(), 0.8) * (t.kind === 'banyan' ? 5 : 3.2);
+      const x = t.x + Math.cos(a) * rr, z = t.z + Math.sin(a) * rr;
+      if (Math.hypot(x, z) < rimAt(x, z) - 0.7) continue;
+      put(x, z, 0.08 + Math.random() * 0.22, 0.03 + Math.random() * 0.03);
+    }
   }
   while (n < N) { const a = Math.random() * TAU, rr = CFG.arenaR + 1.0 + Math.pow(Math.random(), 1.4) * 30; put(Math.cos(a) * rr, Math.sin(a) * rr, 0.14 + Math.random() * 0.36, 0.04 + Math.random() * 0.03); }
   mesh.instanceMatrix.needsUpdate = true;
@@ -876,7 +1076,7 @@ function buildBricks() {
   const crng = mulberry32(31);
   for (let i = 0; i < 70; i++) {
     const a = crng() * TAU, nx = Math.cos(a), nz = Math.sin(a), rb = rimR(nx, nz);
-    if (rb > CFG.arenaR - 0.3 || (nz * rb > CFG.baseZ - 1.5 && Math.abs(nx * rb) < 11)) continue;
+    if (rb > CFG.arenaR - 0.3 || treeIndent(nx, nz) > 0.25 || (nz * rb > CFG.baseZ - 1.5 && Math.abs(nx * rb) < 11)) continue;
     const d = rb + 0.1 + crng() * 0.5, x = nx * d, z = nz * d, s = 0.12 + crng() * 0.22;
     const c = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), clodMat);
     c.scale.set(1.3, 0.55, 1); c.position.set(x, heightAt(x, z) + s * 0.15, z); c.rotation.y = crng() * 3;
@@ -942,6 +1142,7 @@ function buildProps() {
   };
   for (let i = 0; i < 26; i++) {
     const a = rng() * TAU, d = 32 + rng() * 32, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (TREES.some((t) => Math.hypot(x - t.x, z - t.z) < (t.kind === 'banyan' ? 13 : 8))) continue;
     if (Math.hypot(x + 34, z + 30) < 9 || Math.hypot(x - 39, z + 17) < 9 || Math.hypot(x - 28, z + 35) < 6) continue;
     (i % 3 === 0 ? palm : tree)(x, z, 1.0 + rng() * 0.7);
   }
@@ -970,7 +1171,102 @@ function buildProps() {
     st.castShadow = lay.castShadow = true; scene.add(st, lay);
   }
 }
-buildGround(); buildGrass(); buildBricks(); buildProps();
+/* ---------- মাটির ঢিপলা (dirt clods) & the village trees ---------- */
+function lumpGeo(seed) {
+  const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + (hash3(x, y, z, seed) - 0.5) * 0.35;
+    p.setXYZ(i, x * k, Math.max(y, -0.2) * k, z * k);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function buildClods() {
+  const mats = [0x6a4a2c, 0x5e4026, 0x74512f].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }));
+  const crumb = new THREE.MeshStandardMaterial({ color: 0x5a3d24, roughness: 1, flatShading: true });
+  WORLD.clods.forEach((c, i) => {
+    const m = new THREE.Mesh(lumpGeo(i + 7), mats[i % 3]);
+    m.scale.set(c.r * 1.08, c.h, c.r * 0.95); m.rotation.y = c.rot;
+    m.position.set(c.x, heightAt(c.x, c.z) - c.h * 0.05, c.z);
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+    for (let k = 0; k < 4; k++) {   // a few loose crumbs
+      const a = c.rot + k * 1.7, rr = c.r + 0.12 + (k % 2) * 0.25, s = 0.05 + (k % 3) * 0.03;
+      const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), crumb), x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr;
+      b.position.set(x, heightAt(x, z) + s * 0.3, z); b.rotation.set(a, a * 2, 0); b.castShadow = true; scene.add(b);
+    }
+  });
+}
+function buildTrees() {
+  const bark = new THREE.MeshStandardMaterial({ color: 0x6e5a46, roughness: 0.95, flatShading: true });
+  const barkD = new THREE.MeshStandardMaterial({ color: 0x5a4532, roughness: 0.95, flatShading: true });
+  const rootM = new THREE.MeshStandardMaterial({ color: 0x67503a, roughness: 0.9, flatShading: true });
+  const leaf = [0x2f5a22, 0x3a6a28, 0x47772e, 0x2a4f1f, 0x55853a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true }));
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+  const limb = (g, ax, ay, az, bx, by, bz, r0, r1, mat) => {   // a tapered cylinder from A to B (world coordinates)
+    dir.set(bx - ax, by - ay, bz - az); const len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 7), mat);
+    m.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    m.quaternion.setFromUnitVectors(up, dir.normalize());
+    g.add(m);
+  };
+  for (const t of TREES) {
+    const g = new THREE.Group(), rng = mulberry32(t.seed), y0 = heightAt(t.x, t.z);
+    // surface roots: half-buried, knuckled, reaching over the line into the field
+    for (const s of t.rootVis) {
+      const ya = heightAt(s.ax, s.az) + s.r0 * 0.25, yb = heightAt(s.bx, s.bz) + s.r1 * 0.2;
+      limb(g, s.ax, ya, s.az, s.bx, yb, s.bz, s.r0, s.r1, rootM);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(s.r1 * 1.05, 7, 5), rootM); k.position.set(s.bx, yb, s.bz); g.add(k);
+    }
+    if (t.kind === 'banyan') {
+      // বটগাছ: a fused trunk of several stems, a broad crown and hanging aerial roots (ঝুরি)
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.3 + rng(), o = t.trunkR * 0.45, x = t.x + Math.cos(a) * o, z = t.z + Math.sin(a) * o;
+        limb(g, x, y0 - 0.2, z, x + Math.cos(a) * 0.9, y0 + 5.8 + rng(), z + Math.sin(a) * 0.9, 0.75, 0.42, k % 2 ? bark : barkD);
+      }
+      const flare = new THREE.Mesh(new THREE.ConeGeometry(t.trunkR * 1.3, 1.3, 9), barkD); flare.position.set(t.x, y0 + 0.5, t.z); g.add(flare);
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * TAU + rng() * 0.4, L = 4 + rng() * 2.5;
+        limb(g, t.x, y0 + 5, t.z, t.x + Math.cos(a) * L, y0 + 6.5 + rng() * 1.5, t.z + Math.sin(a) * L, 0.4, 0.18, bark);
+      }
+      for (let k = 0; k < 26; k++) {
+        const a = rng() * TAU, rr = Math.sqrt(rng()) * 7.2, s = 1.6 + rng() * 1.3;
+        const f = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), leaf[k % leaf.length]);
+        f.position.set(t.x + Math.cos(a) * rr, y0 + 6.8 + rng() * 2.4 - rr * 0.12, t.z + Math.sin(a) * rr); f.scale.y = 0.72; g.add(f);
+      }
+      for (let k = 0; k < 18; k++) {   // ঝুরি — only the ones outside the boundary reach the ground
+        const a = rng() * TAU, rr = 1.8 + rng() * 5, x = t.x + Math.cos(a) * rr, z = t.z + Math.sin(a) * rr;
+        const outside = Math.hypot(x, z) > rimAt(x, z) + 0.6, top = y0 + 6.2, bot = outside ? heightAt(x, z) - 0.1 : top - 1.5 - rng() * 2.2;
+        limb(g, x, top, z, x + (rng() - 0.5) * 0.3, bot, z + (rng() - 0.5) * 0.3, 0.07, outside ? 0.11 : 0.03, barkD);
+      }
+    } else {
+      // আমগাছ: one sturdy trunk, a dense dark crown with a few green mangoes, bushes beside it
+      limb(g, t.x, y0 - 0.2, t.z, t.x + 0.2, y0 + 3.2, t.z - 0.1, t.trunkR, t.trunkR * 0.62, bark);
+      for (let k = 0; k < 4; k++) {
+        const a = k * 1.6 + rng(), L = 1.6 + rng();
+        limb(g, t.x + 0.2, y0 + 3, t.z - 0.1, t.x + Math.cos(a) * L, y0 + 4.4 + rng(), t.z + Math.sin(a) * L, 0.26, 0.12, bark);
+      }
+      for (let k = 0; k < 16; k++) {
+        const a = rng() * TAU, rr = Math.sqrt(rng()) * 3, s = 1.3 + rng() * 0.8;
+        const f = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), leaf[(k % 3) + (k % 2)]);
+        f.position.set(t.x + Math.cos(a) * rr, y0 + 4.6 + rng() * 1.8 - rr * 0.25, t.z + Math.sin(a) * rr); g.add(f);
+      }
+      const mango = new THREE.MeshStandardMaterial({ color: 0x9cbf3a, roughness: 0.6 });
+      for (let k = 0; k < 9; k++) {
+        const a = rng() * TAU, rr = 2.2 + rng() * 1.2, m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mango);
+        m.scale.set(0.8, 1.15, 0.8); m.position.set(t.x + Math.cos(a) * rr, y0 + 3.4 + rng() * 1.2, t.z + Math.sin(a) * rr); g.add(m);
+      }
+      for (let k = 0; k < 7; k++) {
+        const a = t.a + (rng() - 0.5) * 0.5, rr = rimBase(t.ux, t.uz) - 1.5 + rng() * 4, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+        if (Math.hypot(x, z) < rimAt(x, z) + 0.8 || Math.hypot(x - t.x, z - t.z) < t.trunkR + 0.6) continue;
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6 + rng() * 0.5, 1), leaf[k % leaf.length]);
+        b.scale.y = 0.7; b.position.set(x, heightAt(x, z) + 0.3, z); g.add(b);
+      }
+    }
+    g.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+    scene.add(g);
+  }
+}
+buildGround(); buildGrass(); buildBricks(); buildProps(); buildClods(); buildTrees();
 
 /* ---------- marbles: glass with cat's-eye vanes + crack shell ---------- */
 function vaneGeometry(base, twist) {
@@ -1077,13 +1373,30 @@ hpArc.rotation.x = -Math.PI / 2; scene.add(hpArc);
 let hpArcKey = '';
 const holeRing = new THREE.Mesh(new THREE.RingGeometry(CFG.holeR * 1.05, CFG.holeR * 1.22, 64), decalMat(0xffd166, 0));
 holeRing.rotation.x = -Math.PI / 2; holeRing.position.y = 0.06; scene.add(holeRing);
-const DOTS = 64;
+const DOTS = 110;
 const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthWrite: false }), DOTS);
 dots.frustumCulled = false;
 for (let i = 0; i < DOTS; i++) dots.setColorAt(i, new THREE.Color(1, 1, 1));
 dots.count = 0; scene.add(dots);
 const ghost = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 0.86, CFG.R * 1.02, 40), decalMat(0xffffff, 0.85));
 ghost.rotation.x = -Math.PI / 2; ghost.visible = false; scene.add(ghost);
+// where a lofted throw will come down
+const landMark = new THREE.Mesh(new THREE.RingGeometry(CFG.R * 0.85, CFG.R * 1.3, 40), decalMat(0x7fd8ff, 0.9));
+landMark.rotation.x = -Math.PI / 2; landMark.visible = false; scene.add(landMark);
+/* "১/৩ · ২/৩ · ৩/৩": consecutive hits on the same marble, shown above that marble */
+const HIT_CAP = 3;
+const newStreak = () => ({ shooter: -1, target: -1, count: 0 });
+const capTex = [1, 2, 3].map((k) => {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
+  const g = cv.getContext('2d'), col = k >= 3 ? '#ff5a3c' : k === 2 ? '#ffd166' : '#ffffff';
+  g.fillStyle = 'rgba(30,16,6,0.78)'; g.beginPath(); if (g.roundRect) g.roundRect(8, 14, 240, 100, 50); else g.rect(8, 14, 240, 100); g.fill();
+  g.lineWidth = 6; g.strokeStyle = col; g.stroke();
+  g.font = '800 64px "Hind Siliguri", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col;
+  g.fillText(`${toBn(k)}/৩`, 128, 68);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+});
+const capSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: capTex[0], depthTest: false, transparent: true }));
+capSprite.renderOrder = 10; capSprite.visible = false; scene.add(capSprite);
 
 /* ---------- বিঘত measuring rings around the active marble ---------- */
 const BIGHOT_SPAN = GAP * 2 * 1.15;
@@ -1362,8 +1675,10 @@ const G = {
   mode: 'ai', n: 2, difficulty: 'normal', khopRule: true, wear: 'real', voice: true, rings: false, guide: 'short', target: 20, botFill: true,
   phase: 'menu', stage: 'toss', paused: false, players: [], order: [], turnPos: 0, cur: 0, tossIdx: 0,
   shot: null, acc: 0, ai: null, token: 0, aimVis: null,
+  loft: false,                                       // HUD toggle: গড়ানো (ground) / তোলা (lofted) throw
+  streak: { shooter: -1, target: -1, count: 0 },     // consecutive hits on the same marble (max 3)
 };
-const phys = range(MAXP).map(() => ({ x: 0, z: 0, vx: 0, vz: 0, cap: false, out: true }));
+const phys = range(MAXP).map(() => ({ x: 0, z: 0, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: true }));
 const vis = range(MAXP).map(() => ({ x: 0, y: 0, z: 0, anim: null, dust: 0, mode: 'hidden' }));
 let PH = phys.slice(0, 2);   // the marbles in the current game (same objects)
 let menuN = MAXP;            // how many marbles to show on the menu backdrop
@@ -1381,7 +1696,7 @@ const capOffset = (i) => ({ x: Math.cos(i * 0.9) * 0.14 * (i ? 1 : 0), z: Math.s
 function decorate() {
   for (let i = 0; i < MAXP; i++) {
     const a = i * 0.9 + 0.4, r = 3.2 + (i % 3) * 2.2;
-    Object.assign(phys[i], { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, cap: false, out: false });
+    Object.assign(phys[i], { x: Math.cos(a) * r, z: Math.sin(a) * r, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: false });
     Object.assign(vis[i], { x: phys[i].x, z: phys[i].z, y: CFG.R + heightAt(phys[i].x, phys[i].z), mode: 'field', anim: null });
     setWear(i, 100);
   }
@@ -1445,7 +1760,7 @@ let toastT = 0;
 function toast(bn, en) {
   const t = $('toast'); t.innerHTML = `<b>${esc(bn)}</b>${en ? `<small>${esc(en)}</small>` : ''}`;
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1900);
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), String(bn).length > 26 ? 3400 : 1900);
 }
 function announce(big, sub) {
   const a = $('announce'); $('annBig').textContent = big; $('annSub').textContent = sub || '';
@@ -1481,12 +1796,12 @@ function showTossBoard(ranking) {
   sfx.chime(4); sfx.dhol();
 }
 const hideTossBoard = () => $('tossBoard').classList.add('hidden');
-function showPower(p) {
+function showPower(p, loft) {
   const show = p > 0;
   $('power').classList.toggle('show', show); $('plabel').classList.toggle('show', show);
   $('pfill').style.height = `${(p * 100).toFixed(1)}%`;
-  const lab = $('plabel'); lab.textContent = `${Math.round(p * 100)}%`;
-  lab.style.color = `hsl(${(1 - p) * 120},90%,60%)`;
+  const lab = $('plabel'); lab.textContent = `${loft ? '🌈 ' : ''}${Math.round(p * 100)}%`;
+  lab.style.color = loft ? '#8fdcff' : `hsl(${(1 - p) * 120},90%,60%)`;
 }
 const hideHint = () => { $('hint').style.opacity = 0; };
 const showHint = () => { $('hint').style.opacity = 1; };
@@ -1503,14 +1818,14 @@ function localRoster() {
   return range(n).map((i) => ({ name: `খেলোয়াড় ${toBn(i + 1)}`, en: `Player ${i + 1}`, kind: 'human' }));
 }
 function newGame(roster) {
-  G.token++; G.paused = false; G.shot = null; G.aimVis = null; G.ai = null;
+  G.token++; G.paused = false; G.shot = null; G.aimVis = null; G.ai = null; G.streak = newStreak();
   G.n = roster.length;
   G.players = roster.map((r) => ({ name: r.name, en: r.en || r.name, kind: r.kind, me: !!r.me, bot: !!r.bot,
     score: 0, needKhop: false, lockAt: 0, shots: 0, hits: 0, hp: 100, breaks: 0, toss: null, left: false }));
   PH = phys.slice(0, G.n);
   for (let i = 0; i < MAXP; i++) {
     const h = handSpot(i);
-    Object.assign(phys[i], { x: h.x, z: h.z, vx: 0, vz: 0, cap: false, out: true });
+    Object.assign(phys[i], { x: h.x, z: h.z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: true });
     Object.assign(vis[i], { x: h.x, z: h.z, y: CFG.R + heightAt(h.x, h.z), anim: null, mode: i < G.n ? 'hand' : 'hidden' });
     setWear(i, 100);
   }
@@ -1533,7 +1848,7 @@ function placeForToss(i) {
     if (PH.every((o, j) => j === i || o.out || o.cap || Math.hypot(o.x - cx, o.z - CFG.baseZ) > 2 * CFG.R + 0.1)) { x = cx; break; }
   }
   v.anim = { t: 0, dur: 0.4, fx: v.x, fy: v.y, fz: v.z, hop: 0.35 };
-  Object.assign(m, { x, z: CFG.baseZ, vx: 0, vz: 0, cap: false, out: false });
+  Object.assign(m, { x, z: CFG.baseZ, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: false });
   v.mode = 'field';
 }
 function nearestOpponent(me) {
@@ -1565,11 +1880,12 @@ function startTurn(newPlayer) {
     setTimeout(go, 650 + Math.random() * 450);
   }
 }
-function shoot(vx, vz, power) {
+function shoot(vx, vz, power, vy = 0) {
   const s = G.cur;
-  phys[s].vx = vx; phys[s].vz = vz;
+  phys[s].vx = vx; phys[s].vz = vz; phys[s].vy = vy; phys[s].y = 0;
   G.players[s].shots++;
-  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, win: false, selfBroken: false, t: 0, settle: 0 };
+  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, cappedHit: false, passTurn: false,
+    win: false, selfBroken: false, loft: vy > 0, t: 0, settle: 0 };
   G.phase = 'rolling'; G.acc = 0; G.aimVis = null;
   hidePreview(); showPower(0); hideHint();
   $('hud').classList.add('rolling');
@@ -1577,10 +1893,10 @@ function shoot(vx, vz, power) {
   dustBurst(phys[s].x, phys[s].z, 6 + power * 10, 0.6 + power);
 }
 // fire the current player's shot locally and tell the other clients
-function fireShot(vx, vz, p) {
+function fireShot(vx, vz, p, vy = 0) {
   const seat = G.cur;
-  shoot(vx, vz, p);
-  if (G.mode === 'online') Net.send({ t: 'shot', seat, vx, vz, p });
+  shoot(vx, vz, p, vy);
+  if (G.mode === 'online') Net.send({ t: 'shot', seat, vx, vz, vy, p });
 }
 function scorePoint(s) {
   const p = G.players[s.shooter];
@@ -1594,7 +1910,7 @@ function applyImpact(e) {
   let any = false;
   for (const k of [e.i, e.j]) {
     const p = G.players[k]; if (!p || phys[k].out) continue;
-    const dmg = wearDamage(e.s, p.hp, k === struck, G.wear);
+    const dmg = wearDamage(e.s, p.hp, k === struck, G.wear) * (e.air ? CFG.aerialDmg : 1);
     if (dmg <= 0) continue;
     any = true;
     p.hp = Math.max(0, p.hp - dmg);
@@ -1606,7 +1922,7 @@ function applyImpact(e) {
 }
 function shatterMarble(k) {
   const m = phys[k], v = vis[k], p = G.players[k], st = STYLES[k];
-  m.out = true; m.vx = 0; m.vz = 0; v.mode = 'hidden'; v.anim = null;
+  m.out = true; m.vx = 0; m.vz = 0; m.vy = 0; m.y = 0; v.mode = 'hidden'; v.anim = null;
   shards.burst(v.x, v.y, v.z, 48, [st.tint, st.vanes[0], st.vanes[1], 0xffffff], 1);
   sparkBurst(v.x, v.y, v.z, 40, 1.4, [0.85, 0.95, 1]);
   dustBurst(v.x, v.z, 14, 1.2);
@@ -1623,18 +1939,36 @@ function shatterMarble(k) {
 function handleEvent(e) {
   const s = G.shot;
   if (e.t === 'hit') {
-    const y = CFG.R + heightAt(e.x, e.z);
+    const y = CFG.R + Math.max(heightAt(e.x, e.z), e.y || 0);
     sfx.clink(e.s);
-    sparkBurst(e.x, y, e.z, clamp(Math.round(e.s * 3), 4, 40), clamp(e.s / 5, 0.4, 1.6), STYLES[s ? s.shooter : 0].spark);
-    cam.shake = Math.max(cam.shake, Math.min(0.2, e.s * 0.018));
+    sparkBurst(e.x, y, e.z, clamp(Math.round(e.s * (e.air ? 4 : 3)), 4, 48), clamp(e.s / 5, 0.4, 1.8), STYLES[s ? s.shooter : 0].spark);
+    cam.shake = Math.max(cam.shake, Math.min(e.air ? 0.3 : 0.2, e.s * 0.018));
     flash.position.set(e.x, y + 0.3, e.z); flash.intensity = clamp(e.s * 4, 3, 40);
     if (s && G.stage === 'main' && !s.hit && (e.i === s.shooter || e.j === s.shooter)) {
       s.hit = true;
-      const p = G.players[s.shooter];
+      const p = G.players[s.shooter], tgt = e.i === s.shooter ? e.j : e.i, sk = G.streak;
+      const same = sk.shooter === s.shooter && sk.target === tgt;
       if (G.khopRule && p.needKhop) { s.lockedHit = true; toast('🔒 আগে খোপে ফেলো!', "Doesn't count — drop into the Khop first"); }
-      else { scorePoint(s); updateHUD(); }
+      else if (same && sk.count >= HIT_CAP) {
+        // একটানা ৩ বারের বেশি নয়: a 4th straight hit on the same marble doesn't count
+        s.cappedHit = true;
+        toast('একই গুটিতে টানা ৩ বার হয়ে গেছে — এই হিট গোনা হবে না!', 'Max 3 hits on this marble — hit another one or drop into the Khop');
+      } else {
+        sk.count = same ? sk.count + 1 : 1; sk.shooter = s.shooter; sk.target = tgt;
+        scorePoint(s); updateHUD();
+        if (sk.count >= HIT_CAP && G.n === 2) s.passTurn = true;   // 1v1: the 3rd straight hit scores, then the turn passes
+        if (e.air) toast('আকাশ থেকে পড়ে হিট! 💥', 'Aerial drop — counts, and hits harder');
+      }
     }
     if (G.wear !== 'off' && G.stage === 'main') applyImpact(e);
+  } else if (e.t === 'land') {
+    if (e.s > 0.9) {
+      sfx.thud(e.s * 0.9); dustBurst(e.x, e.z, Math.min(18, 3 + e.s * 2), 0.4 + e.s * 0.1);
+      if (e.s > 4) cam.shake = Math.max(cam.shake, Math.min(0.12, e.s * 0.012));
+    }
+  } else if (e.t === 'bump') {
+    if (e.kind === 'root') sfx.knock(e.s * 0.6); else sfx.thud(e.s * 0.7);
+    dustBurst(e.x, e.z, Math.min(e.hop ? 14 : 9, 2 + e.s * 2), e.hop ? 0.9 : 0.6);
   } else if (e.t === 'wall') {
     if (e.s > 0.3) { sfx.thud(e.s); dustBurst(e.x, e.z, Math.min(14, e.s * 3), 0.8); }
   } else if (e.t === 'brick') {
@@ -1651,10 +1985,16 @@ function handleEvent(e) {
     if (G.stage === 'toss') { if (e.i === s.shooter) toast('খোপে! দারুণ ছোঁড়া 🎯', 'Right in the Khop!'); return; }
     const p = G.players[s.shooter];
     if (e.i === s.shooter) {
+      const sk = G.streak, capped = sk.shooter === s.shooter && sk.count >= HIT_CAP;
+      if (sk.shooter === s.shooter) { sk.count = 0; sk.target = -1; }   // dropping into the khop resets the hit counter
       if (G.khopRule && p.needKhop) {
         p.needKhop = false; s.unlocked = true; updateHUD();
         toast('খোপে পড়েছে! 🔓', 'Khop done — hits unlocked, shoot again!');
         sfx.chime(7); sparkBurst(0, 0.1, 0, 30, 1, [1, 0.85, 0.4]);
+      } else if (capped) {
+        s.unlocked = true;
+        toast('খোপে পড়েছে — হিট গণনা শূন্য! 🔄', 'Hit counter reset — shoot again!');
+        sfx.chime(5);
       } else toast('খোপে পড়ল!', 'Into the Khop');
     } else toast(`${G.players[e.i].name} খোপে!`, 'Knocked into the Khop!');
   }
@@ -1687,7 +2027,7 @@ function freeSpotNearHole(i) {
 function safeSpot(i) {
   let best = null, bestD = -1;
   for (let k = 0; k < 160; k++) {
-    const a = Math.random() * TAU, r = GAP + Math.random() * (RIM_MIN - 2 - GAP), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = Math.random() * TAU, r = GAP + Math.random() * (RIM_OUT - 2 - GAP), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!spotOK(x, z, i)) continue;
     const md = minDistToOthers(i, x, z);
     if (md >= GAP) return { x, z };
@@ -1698,7 +2038,7 @@ function safeSpot(i) {
 function respawnFromHole(i) {
   const s = freeSpotNearHole(i), v = vis[i];
   v.anim = { t: 0, dur: 0.55, fx: v.x, fy: v.y, fz: v.z, hop: 0.7 };
-  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false, out: false });
+  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: false });
   sfx.pop(); dustBurst(s.x, s.z, 8, 0.6);
 }
 function respawnFresh(i) {
@@ -1707,7 +2047,7 @@ function respawnFresh(i) {
   const y = CFG.R + heightAt(s.x, s.z);
   v.mode = 'field'; v.x = s.x; v.z = s.z; v.y = y + 2.5;
   v.anim = { t: 0, dur: 0.5, fx: s.x, fy: y + 2.5, fz: s.z, hop: 0 };
-  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, cap: false, out: false });
+  Object.assign(phys[i], { x: s.x, z: s.z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: false });
   sfx.pop(); setTimeout(() => dustBurst(s.x, s.z, 10, 0.7), 450);
   toast(`${p.name}: নতুন মার্বেল`, 'Fresh marble · 100%');
 }
@@ -1731,7 +2071,7 @@ function enforceGap(shooter) {
           if (!spotOK(x, z, j, need) || Math.hypot(x, z) < CFG.holeR + 0.8) continue;
           const v = vis[j];
           v.anim = { t: 0, dur: 0.55, fx: v.x, fy: v.y, fz: v.z, hop: 0.5 };
-          Object.assign(b, { x, z, vx: 0, vz: 0 });
+          Object.assign(b, { x, z, vx: 0, vz: 0, vy: 0, y: 0 });
           moved = done = true;
         }
         if (done) break;
@@ -1746,6 +2086,7 @@ function enforceGap(shooter) {
 function snapState() {
   return {
     stage: G.stage, tossIdx: G.tossIdx, order: G.order, turnPos: G.turnPos, cur: G.cur,
+    sk: [G.streak.shooter, G.streak.target, G.streak.count],
     m: PH.map((m, i) => ({ x: m.x, z: m.z, mode: vis[i].mode })),
     pl: G.players.map((p) => ({ score: p.score, needKhop: p.needKhop, lockAt: p.lockAt, shots: p.shots, hits: p.hits, hp: p.hp, breaks: p.breaks, toss: p.toss, left: p.left })),
   };
@@ -1755,13 +2096,13 @@ function applyState(st) {
   st.m.slice(0, G.n).forEach((t, i) => {
     const m = phys[i], v = vis[i], x = +t.x, z = +t.z;
     if (!isFinite(x) || !isFinite(z)) return;
-    if (t.mode === 'hidden') { v.mode = 'hidden'; Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: true }); return; }
-    if (t.mode === 'hand') { v.mode = 'hand'; v.anim = null; Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: true }); v.x = x; v.z = z; return; }
+    if (t.mode === 'hidden') { v.mode = 'hidden'; Object.assign(m, { x, z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: true }); return; }
+    if (t.mode === 'hand') { v.mode = 'hand'; v.anim = null; Object.assign(m, { x, z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: true }); v.x = x; v.z = z; return; }
     const y = CFG.R + heightAt(x, z);
     if (v.mode === 'hidden') { v.x = x; v.z = z; v.y = y + 2.5; v.anim = { t: 0, dur: 0.5, fx: x, fy: y + 2.5, fz: z, hop: 0 }; }
     else if (v.mode === 'hand' || m.cap || Math.hypot(m.x - x, m.z - z) > 0.01) v.anim = { t: 0, dur: m.cap ? 0.55 : 0.35, fx: v.x, fy: v.y, fz: v.z, hop: m.cap ? 0.7 : 0.25 };
     v.mode = 'field';
-    Object.assign(m, { x, z, vx: 0, vz: 0, cap: false, out: false });
+    Object.assign(m, { x, z, vx: 0, vz: 0, vy: 0, y: 0, cap: false, out: false });
   });
   st.pl.slice(0, G.n).forEach((q, i) => {
     const p = G.players[i];
@@ -1774,6 +2115,7 @@ function applyState(st) {
   if (Array.isArray(st.order) && st.order.length === G.n) G.order = st.order.map((x) => x | 0);
   G.turnPos = st.turnPos | 0;
   G.cur = clamp(st.cur | 0, 0, G.n - 1);
+  if (Array.isArray(st.sk)) G.streak = { shooter: clamp(st.sk[0] | 0, -1, G.n - 1), target: clamp(st.sk[1] | 0, -1, G.n - 1), count: clamp(st.sk[2] | 0, 0, HIT_CAP) };
   updateHUD();
 }
 /* ---------- resolving a finished shot ---------- */
@@ -1789,15 +2131,22 @@ function onSettled() {
   for (const i of broken) { const t = 650 + (k++) * 260; setTimeout(() => { if (G.token === tok) respawnFresh(i); }, t); }
   const delay = k ? 1000 + k * 260 : 650;
   if (s.win && G.players[s.shooter].score >= G.target) { setTimeout(() => { if (G.token === tok) endGame(s.shooter); }, Math.max(900, delay)); return; }
-  const keep = (s.scored || s.unlocked) && !s.selfBroken;
-  const missMsg = !s.scored && !s.unlocked && !s.lockedHit && !s.selfBroken ? ['ফসকে গেল!', 'Missed — next player'] : null;
+  const keep = (s.scored || s.unlocked) && !s.selfBroken && !s.passTurn;
+  const missMsg = !s.scored && !s.unlocked && !s.lockedHit && !s.selfBroken && !s.cappedHit ? ['ফসকে গেল!', 'Missed — next player'] : null;
+  const capNote = keep && s.scored && G.streak.shooter === s.shooter && G.streak.count >= HIT_CAP;
   if (missMsg) toast(...missMsg);
   setTimeout(() => {
     if (G.token !== tok || G.phase !== 'resolve') return;
-    let msg = missMsg;
-    if (keep) msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
-    else { G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; }
-    if (enforceGap(G.cur)) msg = ['দেড় বিঘত দূরে! ✋', 'Too close — moved 1.5 bighot apart'];
+    let msg = missMsg, important = false;
+    if (keep) {
+      msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
+      if (capNote) { msg = ['একই গুটিতে টানা ৩ বার হিট! অন্য গুটিতে মারুন বা খোপে ফেলুন', 'Max 3 hits reached on this marble!']; important = true; }
+    } else {
+      if (s.passTurn) { msg = ['একই গুটিতে টানা ৩ বার হিট! এবার প্রতিপক্ষের পালা', 'Max 3 hits reached on this marble — turn passes']; important = true; }
+      else if (s.cappedHit) { msg = ['একই গুটিতে টানা ৩ বার হিট! এই হিট গোনা হয়নি', "Max 3 hits on this marble — that one didn't count · next player"]; important = true; }
+      G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; G.streak = newStreak();
+    }
+    if (enforceGap(G.cur) && !important) msg = ['দেড় বিঘত দূরে! ✋', 'Too close — moved 1.5 bighot apart'];
     startTurn(!keep);
     if (msg && (keep || msg !== missMsg)) toast(...msg);
     if (G.mode === 'online') Net.send({ t: 'turn', state: snapState(), newPlayer: !keep, msg });
@@ -1824,7 +2173,7 @@ function resolveToss(tok) {
     if (G.token !== tok) return;
     hideTossBoard();
     range(G.n).filter((i) => phys[i].cap).forEach((i) => respawnFromHole(i));
-    G.stage = 'main'; G.turnPos = 0; G.cur = G.order[0];
+    G.stage = 'main'; G.turnPos = 0; G.cur = G.order[0]; G.streak = newStreak();
     const first = G.players[G.cur];
     announce(`${first.name} প্রথম!`, `${first.en} plays first`);
     setTimeout(() => {
@@ -1862,23 +2211,23 @@ function endGame(w) {
    SMART AI — searches shots with the real physics engine (incl. wear)
    ===================================================================== */
 const DIFF = {
-  easy: { n: 70, angN: 0.075, powN: 0.12, robust: 0 },
-  normal: { n: 170, angN: 0.03, powN: 0.06, robust: 2 },
-  hard: { n: 320, angN: 0.012, powN: 0.025, robust: 4 },
+  easy: { n: 70, angN: 0.075, powN: 0.12, robust: 0, loft: 0.15 },
+  normal: { n: 170, angN: 0.03, powN: 0.06, robust: 2, loft: 0.25 },
+  hard: { n: 320, angN: 0.012, powN: 0.025, robust: 4, loft: 0.3 },
 };
 function scoreOutcome(r, me, needHole, toss, P) {
   const fm = r.ms[me];
-  let hit = false, hole = false, selfBreak = false, oppBreak = 0;
+  let hit = false, hole = false, selfBreak = false, oppBreak = 0, firstT = -1;
   const hp = G.players.map((p) => p.hp);
   for (const e of r.ev) {
     if (e.t === 'hit') {
-      if (e.i === me || e.j === me) hit = true;
+      if (e.i === me || e.j === me) { hit = true; if (firstT < 0) firstT = e.i === me ? e.j : e.i; }
       if (G.wear !== 'off' && !toss) {
         const st = e.si <= e.sj ? e.i : e.j;
         for (const k of [e.i, e.j]) {
           const before = hp[k];
           if (before <= 0) continue;
-          hp[k] -= wearDamage(e.s, before, k === st, G.wear);
+          hp[k] -= wearDamage(e.s, before, k === st, G.wear) * (e.air ? CFG.aerialDmg : 1);
           if (hp[k] <= 0) { if (k === me) selfBreak = true; else oppBreak++; }
         }
       }
@@ -1887,6 +2236,8 @@ function scoreOutcome(r, me, needHole, toss, P) {
   }
   const dh = fm.cap ? 0 : Math.hypot(fm.x, fm.z);
   if (toss) return hole ? 1000 : -dh * 30;
+  const sk = G.streak;
+  if (hit && sk.shooter === me && sk.target === firstT && sk.count >= HIT_CAP) hit = false;   // a 4th straight hit wouldn't count
   let dmo = 99;
   for (let i = 0; i < r.ms.length; i++) { const o = r.ms[i]; if (i === me || o.cap || o.out) continue; dmo = Math.min(dmo, Math.hypot(fm.x - o.x, fm.z - o.z)); }
   if (fm.cap) dmo = 6;
@@ -1907,23 +2258,24 @@ function aiPlan() {
     const opps = range(G.n).filter((i) => i !== me && inPlay(i)).map((i) => ({ x: phys[i].x, z: phys[i].z, d: Math.hypot(phys[i].x - m.x, phys[i].z - m.z) }));
     if (opps.length) targets = opps.sort((a, b) => a.d - b.d).slice(0, 4);
   }
-  const evalShot = (ang, pow) => {
-    const v = shotSpeed(clamp(pow, 0.02, 1));
-    return scoreOutcome(simulateShot(PH, me, Math.sin(ang) * v, Math.cos(ang) * v), me, needHole, toss, P);
+  const evalShot = (ang, pow, loft) => {
+    const v = shotVel(Math.sin(ang), Math.cos(ang), clamp(pow, 0.02, 1), loft);
+    return scoreOutcome(simulateShot(PH, me, v.vx, v.vz, v.vy), me, needHole, toss, P);
   };
   const cands = [];
   for (let k = 0; k < D.n; k++) {
     const T = targets[Math.floor(Math.pow(Math.random(), 1.6) * targets.length)];
     const base = Math.atan2(T.x - m.x, T.z - m.z), dist = Math.hypot(T.x - m.x, T.z - m.z);
     let ang, pow;
+    const loft = Math.random() < D.loft;   // sometimes try throwing it over the clods / roots / marbles
     if (k < D.n * 0.6) { ang = base + (Math.random() - 0.5) * Math.min(0.5, 1.2 / Math.max(dist, 1)); pow = Math.random(); }
     else { ang = base + (Math.random() - 0.5) * 2.2; pow = 0.3 + Math.random() * 0.7; }
-    cands.push({ ang, pow, s: evalShot(ang, pow) });
+    cands.push({ ang, pow, loft, s: evalShot(ang, pow, loft) });
   }
   cands.sort((a, b) => b.s - a.s);
   for (const c of cands.slice(0, 6)) for (let j = 0; j < 6; j++) {
     const a = c.ang + gauss() * 0.015, p = clamp(c.pow + gauss() * 0.03, 0.02, 1);
-    cands.push({ ang: a, pow: p, s: evalShot(a, p) });
+    cands.push({ ang: a, pow: p, loft: c.loft, s: evalShot(a, p, c.loft) });
   }
   cands.sort((a, b) => b.s - a.s);
   let best = cands[0];
@@ -1931,13 +2283,13 @@ function aiPlan() {
     const top = cands.slice(0, 8);
     for (const c of top) {
       let sum = c.s;
-      for (let r = 0; r < D.robust; r++) sum += evalShot(c.ang + gauss() * D.angN, clamp(c.pow + gauss() * D.powN, 0.02, 1));
+      for (let r = 0; r < D.robust; r++) sum += evalShot(c.ang + gauss() * D.angN, clamp(c.pow + gauss() * D.powN, 0.02, 1), c.loft);
       c.rs = sum / (D.robust + 1);
     }
     top.sort((a, b) => b.rs - a.rs); best = top[0];
   }
   const pow = clamp(best.pow + gauss() * D.powN, 0.03, 1);
-  return { ang: best.ang + gauss() * D.angN * (0.5 + pow), pow };
+  return { ang: best.ang + gauss() * D.angN * (0.5 + pow), pow, loft: !!best.loft };
 }
 function aiTurn() {
   const plan = aiPlan();
@@ -1955,22 +2307,26 @@ const GUIDE = {
   short: { len: 1.4, k: 0.8, contact: false },
   off: { len: 0, k: 0, contact: false },
 };
-function hidePreview() { dots.count = 0; ghost.visible = false; }
-function updatePreview(dir, power) {
-  G.aimVis = { dir, power };
+function hidePreview() { dots.count = 0; ghost.visible = false; landMark.visible = false; }
+// ground shot: dotted line along the dirt.  Lofted throw: a 3D dotted arc through the air + where it lands.
+function updatePreview(dir, power, loft) {
+  G.aimVis = { dir, power, loft: !!loft };
   const gd = GUIDE[G.guide] || GUIDE.short;
   if (power < 0.02 || gd.len === 0) { hidePreview(); return; }
-  const v = shotSpeed(power), s = G.cur;
-  const res = computePreview(PH, s, dir.x * v, dir.z * v, gd.len + power * gd.k);
+  const s = G.cur, v = shotVel(dir.x, dir.z, power, loft);
+  const res = computePreview(PH, s, v.vx, v.vz, v.vy, loft ? (gd.contact ? 2 + power * 2 : 0) : gd.len + power * gd.k, loft && !gd.contact);
   const pts = res.pts, contact = gd.contact ? res.contact : null;
   let n = 0;
-  tmpC.setHSL((1 - power) * 0.33, 0.95, 0.55);
-  const count = pts.length / 2;
+  if (loft) tmpC.setHSL(0.53 - power * 0.08, 0.9, 0.62); else tmpC.setHSL((1 - power) * 0.33, 0.95, 0.55);
+  const count = pts.length / 3;
   for (let k = 0; k < count && n < DOTS - 6; k++) {
-    const x = pts[k * 2], z = pts[k * 2 + 1], sc = 1 - (k / count) * 0.55;
-    tmpM.makeScale(sc, sc, sc).setPosition(x, heightAt(x, z) + 0.05, z);
+    const x = pts[k * 3], yy = pts[k * 3 + 1], z = pts[k * 3 + 2], sc = loft ? 1.15 - (k / count) * 0.45 : 1 - (k / count) * 0.55;
+    const y = yy === null ? heightAt(x, z) + 0.05 : Math.max(heightAt(x, z), yy) + CFG.R;
+    tmpM.makeScale(sc, sc, sc).setPosition(x, y, z);
     dots.setMatrixAt(n, tmpM); dots.setColorAt(n, tmpC); n++;
   }
+  landMark.visible = !!(loft && res.land);
+  if (landMark.visible) landMark.position.set(res.land.x, heightAt(res.land.x, res.land.z) + 0.03, res.land.z);
   ghost.visible = !!contact;
   if (contact) {
     ghost.position.set(contact.x, heightAt(contact.x, contact.z) + 0.03, contact.z);
@@ -1992,7 +2348,7 @@ function updatePreview(dir, power) {
 /* =====================================================================
    INPUT
    ===================================================================== */
-const drag = { active: false, id: null, sx: 0, sy: 0, cx: 0, cy: 0, power: 0, base: null, dir: { x: 0, z: 1 } };
+const drag = { active: false, id: null, sx: 0, sy: 0, cx: 0, cy: 0, power: 0, base: null, dir: { x: 0, z: 1 }, two: false, loft: false };
 const pointers = new Map();
 let orbit = null;   // { x, y, pinch } while the camera is being dragged
 const avgPt = () => { let x = 0, y = 0; pointers.forEach((p) => { x += p.x; y += p.y; }); const n = Math.max(1, pointers.size); return { x: x / n, y: y / n }; };
@@ -2018,6 +2374,7 @@ function onActiveMarble(px, py) {
   return Math.hypot(px - c.x, py - c.y) <= Math.max(IS_TOUCH ? 46 : 32, pr * 1.25);
 }
 function updateAim() {
+  drag.loft = G.loft || drag.two || !!(keys.ShiftLeft || keys.ShiftRight);
   const dx = drag.cx - drag.sx, dy = drag.cy - drag.sy, len = Math.hypot(dx, dy);
   drag.power = clamp(len / (Math.min(innerWidth, innerHeight) * 0.36), 0, 1);
   if (len > 4) {
@@ -2033,28 +2390,32 @@ function updateAim() {
   }
   if (drag.base !== null) {
     const t = performance.now() / 1000;
-    const a = drag.base + (Math.sin(t * 2.1) * 0.6 + Math.sin(t * 3.4 + 1.3) * 0.4) * (CFG.swayBase + CFG.swayPow * drag.power * drag.power);
+    const a = drag.base + (Math.sin(t * 2.1) * 0.6 + Math.sin(t * 3.4 + 1.3) * 0.4) * (CFG.swayBase + CFG.swayPow * drag.power * drag.power) * (drag.loft ? 1.25 : 1);
     drag.dir = { x: Math.sin(a), z: Math.cos(a) };
   }
-  showPower(drag.power);
+  showPower(drag.power, drag.loft);
   const svg = $('dragsvg'); svg.classList.remove('hidden');
-  const col = `hsl(${(1 - drag.power) * 120},90%,60%)`;
+  const col = drag.loft ? `hsl(${195 - drag.power * 25},90%,64%)` : `hsl(${(1 - drag.power) * 120},90%,60%)`;
   const L = $('dl'); L.setAttribute('x1', drag.sx); L.setAttribute('y1', drag.sy); L.setAttribute('x2', drag.cx); L.setAttribute('y2', drag.cy); L.style.stroke = col;
   $('dc0').setAttribute('cx', drag.sx); $('dc0').setAttribute('cy', drag.sy);
   $('dc1').setAttribute('cx', drag.cx); $('dc1').setAttribute('cy', drag.cy); $('dc1').style.stroke = col;
-  updatePreview(drag.dir, drag.power);
+  updatePreview(drag.dir, drag.power, drag.loft);
 }
-/* Touch/mouse: press ON your marble (or its ring) → slingshot aim.  Press anywhere else → orbit the
-   camera 360° (horizontal drag) and tilt it (vertical drag).  Two fingers → orbit + pinch-zoom.
+/* Touch/mouse: press ON your marble (or its ring) → slingshot aim (ground roll).  Put a second finger
+   down while pulling (দুই আঙুলে) → lofted throw; the 🌈 button / L key / Shift do the same on desktop.
+   Press anywhere else → orbit the camera 360° and tilt it.  Two fingers elsewhere → orbit + pinch-zoom.
    Right mouse button always orbits; the wheel zooms. */
 function startOrbit() { const a = avgPt(); orbit = { x: a.x, y: a.y, pinch: pinchDist() }; }
 canvas.addEventListener('pointerdown', (e) => {
   sfx.init();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-  if (pointers.size >= 2) { if (drag.active) { cancelDrag(); if (G.mode === 'online') Net.send({ t: 'aimEnd', seat: G.cur }); } startOrbit(); return; }
+  if (pointers.size >= 2) {
+    if (drag.active) { drag.two = true; return; }   // second finger while pulling → দুই আঙুলে তুলে মারা (lofted throw)
+    startOrbit(); return;
+  }
   if (e.button !== 2 && canAim() && onActiveMarble(e.clientX, e.clientY)) {
-    Object.assign(drag, { active: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, power: 0, base: null });
+    Object.assign(drag, { active: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, power: 0, base: null, two: false, loft: G.loft });
     hideHint();
     return;
   }
@@ -2078,9 +2439,9 @@ function pointerEnd(e, cancelled) {
   pointers.delete(e.pointerId);
   if (orbit) { if (pointers.size === 0) orbit = null; else startOrbit(); return; }
   if (drag.active && e.pointerId === drag.id) {
-    const p = drag.power, d = drag.dir;
+    const p = drag.power, d = drag.dir, L = drag.loft;
     cancelDrag();
-    if (!cancelled && p > 0.04 && canAim()) { const v = shotSpeed(p); fireShot(d.x * v, d.z * v, p); }
+    if (!cancelled && p > 0.04 && canAim()) { const v = shotVel(d.x, d.z, p, L); fireShot(v.vx, v.vz, p, v.vy); }
     else if (G.mode === 'online') Net.send({ t: 'aimEnd', seat: G.cur });
   }
 }
@@ -2101,6 +2462,14 @@ function resetView() {
   sfx.ui();
 }
 $('bReset').onclick = resetView;
+// গড়ানো / তোলা — ground roll or lofted throw (for mouse users and one-finger play)
+function setLoft(on, quiet) {
+  G.loft = !!on;
+  const b = $('bLoft'); b.classList.toggle('on', G.loft);
+  b.innerHTML = G.loft ? '🌈<span>তোলা<br>Loft</span>' : '⚪<span>গড়ানো<br>Ground</span>';
+  if (!quiet) { sfx.ui(); toast(G.loft ? 'তুলে মারা 🌈' : 'গড়িয়ে মারা ⚪', G.loft ? 'Lofted throw — sails over clods & marbles' : 'Ground roll'); }
+}
+$('bLoft').onclick = () => setLoft(!G.loft);
 $('bView').onclick = () => { cam.overview = !cam.overview; $('bView').classList.toggle('on', cam.overview); sfx.ui(); };
 $('bMute').onclick = () => { sfx.init(); sfx.setMuted(!sfx.muted); $('bMute').textContent = sfx.muted ? '🔇' : '🔊'; if (sfx.muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
 $('bMenu').onclick = () => showMenu(true);
@@ -2113,6 +2482,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') cam.tilt = -1;
   if (e.code === 'ArrowDown' || e.code === 'KeyS') cam.tilt = 1;
   if (e.code === 'KeyR') resetView();
+  if (e.code === 'KeyL') setLoft(!G.loft);
   if (e.code === 'KeyV') $('bView').click();
   if (e.code === 'KeyM') $('bMute').click();
   if (e.code === 'Escape' && G.phase !== 'menu') { if ($('menu').classList.contains('hidden')) showMenu(true); else if (!$('bResume').classList.contains('hidden')) $('bResume').click(); }
@@ -2339,10 +2709,14 @@ function startOnlineLocal(cfg, roster, mySeat) {
   }));
   newGame(rs);
 }
-const validShot = (d) => { const vx = +d.vx, vz = +d.vz; return isFinite(vx) && isFinite(vz) && Math.hypot(vx, vz) <= CFG.maxShot + 1e-6 ? { vx, vz, p: clamp(+d.p || 0.5, 0, 1) } : null; };
+const validShot = (d) => {
+  const vx = +d.vx, vz = +d.vz, vy = +d.vy || 0;
+  return isFinite(vx) && isFinite(vz) && isFinite(vy) && vy >= 0 && vy <= LOFT.max + 1e-6 && Math.hypot(vx, vz) <= CFG.maxShot + 1e-6
+    ? { vx, vz, vy, p: clamp(+d.p || 0.5, 0, 1) } : null;
+};
 function remoteAim(d) {
   const p = clamp(+d.p || 0, 0, 1), x = +d.x, z = +d.z;
-  if (isFinite(x) && isFinite(z)) { updatePreview({ x, z }, p); showPower(p); }
+  if (isFinite(x) && isFinite(z)) { updatePreview({ x, z }, p, !!d.l); showPower(p, !!d.l); }
 }
 function onHostMsg(seat, d) {
   if (!d || typeof d !== 'object') return;
@@ -2352,13 +2726,13 @@ function onHostMsg(seat, d) {
       if (L && !Net.started) { L.name = cleanName(d.name) || L.name; Net.broadcastLobby(); }
       break;
     }
-    case 'aim': if (G.phase === 'remote' && G.cur === seat) { remoteAim(d); Net.broadcast({ t: 'aim', seat, x: +d.x, z: +d.z, p: +d.p }, seat); } break;
+    case 'aim': if (G.phase === 'remote' && G.cur === seat) { remoteAim(d); Net.broadcast({ t: 'aim', seat, x: +d.x, z: +d.z, p: +d.p, l: d.l ? 1 : 0 }, seat); } break;
     case 'aimEnd': if (G.phase === 'remote' && G.cur === seat) { hidePreview(); showPower(0); G.aimVis = null; Net.broadcast({ t: 'aimEnd', seat }, seat); } break;
     case 'shot': {
       const v = validShot(d);
       if (!v || G.phase !== 'remote' || G.cur !== seat) return;
-      shoot(v.vx, v.vz, v.p);
-      Net.broadcast({ t: 'shot', seat, vx: v.vx, vz: v.vz, p: v.p }, seat);
+      shoot(v.vx, v.vz, v.p, v.vy);
+      Net.broadcast({ t: 'shot', seat, vx: v.vx, vz: v.vz, vy: v.vy, p: v.p }, seat);
       break;
     }
     case 'rematch': if (G.phase === 'over') hostRematch(); break;
@@ -2385,7 +2759,7 @@ function onGuestMsg(d) {
     case 'start': if (Array.isArray(d.roster) && d.roster.length >= 2) startOnlineLocal(d.cfg || {}, d.roster, d.seat | 0); break;
     case 'aim': if (G.phase === 'remote' && d.seat === G.cur) remoteAim(d); break;
     case 'aimEnd': if (G.phase === 'remote' && d.seat === G.cur) { hidePreview(); showPower(0); G.aimVis = null; } break;
-    case 'shot': { const v = validShot(d); if (v && G.phase === 'remote' && d.seat === G.cur) shoot(v.vx, v.vz, v.p); break; }
+    case 'shot': { const v = validShot(d); if (v && G.phase === 'remote' && d.seat === G.cur) shoot(v.vx, v.vz, v.p, v.vy); break; }
     case 'turn':
       hideTossBoard(); applyState(d.state); startTurn(!!d.newPlayer);
       if (Array.isArray(d.msg)) toast(String(d.msg[0]), String(d.msg[1] || ''));
@@ -2459,16 +2833,17 @@ function updateMarbles(dt) {
     } else if (m.cap) {
       const k = 1 - Math.exp(-dt * 8), o = capOffset(i);
       tx = lerp(v.x, o.x, k); tz = lerp(v.z, o.z, k); ty = lerp(v.y, -CFG.holeDepth + CFG.R * 0.95, k);
-    } else { tx = m.x; tz = m.z; ty = CFG.R + heightAt(m.x, m.z); }
+    } else { tx = m.x; tz = m.z; const gh = heightAt(m.x, m.z); ty = CFG.R + (m.vy !== 0 || m.y > 0 ? Math.max(gh, m.y) : gh); }
+    const flying = v.mode === 'field' && !v.anim && (m.vy !== 0 || m.y > 0);
     const dx = tx - v.x, dz = tz - v.z, dist = Math.sqrt(dx * dx + dz * dz);
     if (dist > 1e-5 && dist < 2 && v.mode === 'field') { _axis.set(dz, 0, -dx).normalize(); _q.setFromAxisAngle(_axis, dist / CFG.R); M.spin.quaternion.premultiply(_q); }
     v.x = tx; v.y = ty; v.z = tz;
     let ox = 0, oz = 0;
     if (G.aimVis && i === G.cur && (G.phase === 'aim' || G.phase === 'aiAim' || G.phase === 'remote')) { ox = -G.aimVis.dir.x * G.aimVis.power * 0.12; oz = -G.aimVis.dir.z * G.aimVis.power * 0.12; }
     M.outer.position.set(tx + ox, ty, tz + oz);
-    M.caustic.position.set(tx + ox + LIGHT_XZ.x * CFG.R * 0.85, Math.max(heightAt(tx, tz), ty - CFG.R) + 0.012, tz + oz + LIGHT_XZ.y * CFG.R * 0.85);
+    M.caustic.position.set(tx + ox + LIGHT_XZ.x * CFG.R * 0.85, (flying ? heightAt(tx, tz) : Math.max(heightAt(tx, tz), ty - CFG.R)) + 0.012, tz + oz + LIGHT_XZ.y * CFG.R * 0.85);
     const sp = Math.hypot(m.vx, m.vz);
-    if (v.mode === 'field' && !m.cap && !m.out && !v.anim && sp > 0.5) {
+    if (v.mode === 'field' && !m.cap && !m.out && !v.anim && !flying && sp > 0.5) {
       rollLevel += sp / 9;
       if (Math.hypot(m.x, m.z) < CFG.holeR) inBowl = true;
       v.dust += sp * dt * 7;
@@ -2572,6 +2947,16 @@ function updateDecals(t) {
     bighotGroup.rotation.y = cam.yaw + Math.PI;   // labels always read upright from the camera
     bighotMesh.material.opacity = show ? 0.8 : 0.4;
   }
+  // "১/৩ · ২/৩ · ৩/৩" above the marble the current player keeps hitting
+  const sk = G.streak, tg = sk.target;
+  const capOn = G.stage === 'main' && sk.count > 0 && sk.shooter === G.cur && tg >= 0 && tg < G.n && vis[tg].mode === 'field' && !phys[tg].cap
+    && !G.paused && G.phase !== 'menu' && G.phase !== 'over';
+  capSprite.visible = capOn;
+  if (capOn) {
+    const tv = vis[tg], sc = clamp(camera.position.distanceTo(_v.set(tv.x, tv.y, tv.z)) * 0.07, 0.55, 2.4);
+    capSprite.material.map = capTex[Math.min(HIT_CAP, sk.count) - 1];
+    capSprite.position.set(tv.x, tv.y + CFG.R + 0.25 + sc * 0.3, tv.z); capSprite.scale.set(sc, sc * 0.5, 1);
+  }
   for (let i = 0; i < MAXP; i++) {
     const mk = rangeMarks[i];
     let on = false;
@@ -2602,21 +2987,21 @@ function frame(now) {
       }
       if (n >= 12) G.acc = 0;
       G.shot.t += dt;
-      if (G.shot.t > 25) PH.forEach((m) => { if (!m.cap && !m.out) { m.vx = m.vz = 0; if (Math.hypot(m.x, m.z) < CFG.holeR) m.cap = true; } });
+      if (G.shot.t > 25) PH.forEach((m) => { if (!m.cap && !m.out) { m.vx = m.vz = m.vy = m.y = 0; if (Math.hypot(m.x, m.z) < CFG.holeR) m.cap = true; } });
       if (isRest(PH)) { G.shot.settle += dt; if (G.shot.settle > 0.3) onSettled(); } else G.shot.settle = 0;
     } else if (G.phase === 'aim' && drag.active) {
       updateAim();
-      if (G.mode === 'online' && now - lastAimSend > 80) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: drag.dir.x, z: drag.dir.z, p: drag.power }); }
+      if (G.mode === 'online' && now - lastAimSend > 80) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: drag.dir.x, z: drag.dir.z, p: drag.power, l: drag.loft ? 1 : 0 }); }
     } else if (G.phase === 'aiAim') {
       const a = G.ai; a.t += dt;
       const k = clamp((a.t - 0.5) / 0.9, 0, 1), p = a.pow * (1 - Math.pow(1 - k, 3));
-      showPower(k > 0 ? p : 0);
+      showPower(k > 0 ? p : 0, a.loft);
       if (k > 0) {
         const dir = { x: Math.sin(a.ang), z: Math.cos(a.ang) };
-        updatePreview(dir, p);
-        if (G.mode === 'online' && now - lastAimSend > 100) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: dir.x, z: dir.z, p }); }
+        updatePreview(dir, p, a.loft);
+        if (G.mode === 'online' && now - lastAimSend > 100) { lastAimSend = now; Net.send({ t: 'aim', seat: G.cur, x: dir.x, z: dir.z, p, l: a.loft ? 1 : 0 }); }
       }
-      if (a.t > 1.75) { const v = shotSpeed(a.pow); fireShot(Math.sin(a.ang) * v, Math.cos(a.ang) * v, a.pow); }
+      if (a.t > 1.75) { const v = shotVel(Math.sin(a.ang), Math.cos(a.ang), a.pow, a.loft); fireShot(v.vx, v.vz, a.pow, v.vy); }
     }
   }
   updateMarbles(dt);
@@ -2639,7 +3024,7 @@ decorate();
 requestAnimationFrame(frame);
 
 // debug / automated-test hook
-window.__chora = { G, phys, vis, CFG, cam, toScreen, rimR, GAP, bighotGroup, simulateShot, shotSpeed, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
+window.__chora = { G, phys, vis, CFG, cam, toScreen, rimR, GAP, bighotGroup, simulateShot, shotSpeed, shotVel, WORLD, TREES, capSprite, setLoft, shoot, fireShot, aiPlan, Net, newGame, localRoster, setWear, get PH() { return PH; } };
 </script>
 </body>
 </html>

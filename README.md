@@ -26,7 +26,7 @@ All modes have room settings for **15 or 20 points to win**, the aim guide, the 
 3. Each friend opens the link, enters a name and taps **Join**. The host sees everyone in the lobby and taps **Start**. If **Fill empty seats** is on, bots take the empty seats.
 
 This needs no server. The browsers connect peer-to-peer over WebRTC, using [PeerJS](https://peerjs.com) only to find each other. It is a star layout: guests talk only to the host, and the host is the referee. The host:
-- relays every shot (sent as `{vx, vz}`) and the live aim to everyone; every client then simulates the shot identically;
+- relays every shot (sent as `{vx, vz, vy}`, where `vy` > 0 means a lofted throw) and the live aim to everyone; every client then simulates the shot identically;
 - runs the bots;
 - resolves every shot (scores, durability, shatters, respawns, toss ranking, turn order) and broadcasts the settled state.
 
@@ -76,11 +76,41 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
 
   In a test of 300 "ride the wall" shots at a marble resting on the edge, 295 hit with the old smooth wall and 3 hit with the new border. The kick is deterministic (a position hash, not `Math.random`), so online clients stay in sync.
 
+## Village ground: dirt clods, trees and roots
+
+- **মাটির ঢিপলা (dirt clods):** 9–12 seeded lumps of dirt. Three or four small ones guard the khop and the rest sit out in the open (11 with the current seed). The toss lane is kept clear.
+  - A slow marble that rolls into one deflects off it with a dull, lumpy bounce. It keeps 25% of the speed into the clod, 82% of the sliding speed, and gets a deterministic kick of up to ±13°.
+  - A fast marble rides up and **hops over**, losing about half its speed into the clod. The hop speed threshold is about 3 units/s for a 0.3-tall clod, and scales with √height.
+  - A marble that lands on top of a clod just rolls off.
+- **অসমান গ্রামীণ মাঠ (uneven village ground):** a big **বটগাছ (banyan)** and an **আমগাছ (mango)** stand at the edge of the ground. The boundary line bends inward around them, the way village kids scratch the line around a tree: a smooth dent 4.4 units deep for the banyan and 2.7 for the mango.
+  - Their surface roots reach over the line into the field: the banyan's up to about 3.3 units in. The roots are collision capsules and behave like clods: slow marbles knock off them, fast ones hop over.
+  - The banyan has hanging aerial roots (ঝুরি); the mango has green mangoes and bushes beside it; grass tufts creep over the line around both.
+  - The border collision follows the dented shape exactly. `rimR(direction)` = the lumpy mud border − `treeIndent(direction)`. In tests, none of 3,000 random shots (ground and lofted) left the field, and none of 21 hard rolls into the banyan dent crossed the line.
+
+## Lofted throw (দুই আঙুলে তুলে মারা)
+
+- **How:** press on your marble and pull back as usual, then **put a second finger down while pulling**. The shot becomes a high-arc throw. On desktop, or with one finger, use the **⚪ গড়ানো / 🌈 তোলা** button (or `L` key) to switch the next shots to lofted, or hold `Shift` while pulling.
+- **Preview:** a blue 3D dotted arc through the air, plus a ring where it will land. With the Short guide the arc stops at the landing point. The Long guide also shows the roll afterwards and any marble it will hit.
+- **Flight:** launched at about 47°, at speeds from 1.6 up to 10.5 units/s. It lands 1–11 units away and comes to rest 1.3–13.8 units away, versus up to 28 for a ground roll. It clears clods, roots and marbles.
+  - It lands with a soft thud and a dust puff: a small bounce (30% of the drop speed), keeping 60% of its speed, then rolls on a little.
+  - The hand wobbles 25% more than for a ground shot.
+- **Aerial hits:** coming down on a marble counts as a normal hit (+1), and the impact does **1.6×** wear damage (`CFG.aerialDmg`).
+- Lofted throws work in the opening toss as well. Bots consider them too (15% / 25% / 30% of their candidate shots on Easy / Normal / Hard), so they will throw over a clod that blocks a roll.
+
+## একটানা ৩ বারের বেশি হিট নয় · Max 3 hits in a row on one marble
+
+- During your streak, the game counts consecutive hits on the same opponent marble. A **১/৩ · ২/৩ · ৩/৩** badge floats above that marble.
+- **3–7 players:** after the 3rd straight hit, the notice *"একই গুটিতে টানা ৩ বার হিট! অন্য গুটিতে মারুন বা খোপে ফেলুন"* appears and you keep shooting. A 4th straight hit on the same marble **does not score** and ends your turn.
+  - To reset the counter, hit a **different** marble (the counter starts again at 1 for that marble), or **drop into the khop**. Dropping in at 3/3 resets it and you shoot again.
+- **1v1:** the 3rd straight hit scores its point, then the turn **passes automatically**, so nobody can chain-hit to 20.
+- The counter resets whenever the turn passes. The host syncs it to every online client.
+
 ## Controls
 
 | Action | Desktop | Touch |
 |---|---|---|
-| Aim and shoot | Press **on your marble** (or its ring), pull back, release | Same |
+| Aim and shoot (ground roll) | Press **on your marble** (or its ring), pull back, release | Same, one finger |
+| Lofted throw | 🌈 button or `L` to toggle, or hold `Shift` while pulling | Put a **second finger** down while pulling (or tap 🌈) |
 | Orbit 360° and tilt the camera | Drag anywhere else, right-drag, or `A`/`D` and `W`/`S` (arrow keys too) | Drag anywhere else |
 | Zoom | Mouse wheel | Pinch with two fingers |
 | Reset view (behind your marble, facing the khop) | `R` / 🎥 **ক্যামেরা ঠিক করুন** | 🎥 |
@@ -97,15 +127,17 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 - **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
 - A marble knocked into the khop pops back out onto the rim.
 - **দেড় বিঘত (1.5 bighot) rule:** when your turn starts, no other marble may be within 5.25 units of yours. Any that is gets moved out to 5.25 units.
+- **Max 3 hits in a row on the same marble** (see above). In 1v1 the turn passes after the 3rd; with 3–7 players a 4th doesn't count.
+- A lofted marble that lands on another one scores like any hit, with 1.6× wear damage.
 - First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 
 ## How the code is organised (inside `index.html`)
 
 | Section | What it does |
 |---|---|
-| `CFG`, `RHYMES`, `STYLES`, `WORLD` | Tuning constants, rhyme list, and the seeded layout of bricks and grass |
-| **Physics** (`physStep`, `simulateShot`, `computePreview`) | Fixed 120 Hz 2D rolling physics with a bowl-shaped khop. It is **pure and deterministic**: only `+ − × ÷ √`, no trig, no randomness. |
-| Scene builders | Procedural mud texture, polar ground mesh with the khop bowl, instanced grass, jittered bricks, huts, trees, hay, fence |
+| `CFG`, `RHYMES`, `STYLES`, `TREES`, `WORLD` | Tuning constants, rhyme list, the trees, and the seeded layout of bricks, grass, clods and roots |
+| **Physics** (`physStep`, `simulateShot`, `computePreview`) | Fixed 120 Hz physics: rolling on the ground (bowl-shaped khop, clods, roots, dented border) plus flight with gravity for lofted throws and hops, and 3D marble contact. It is **pure and deterministic**: only `+ − × ÷ √`, polynomial sin/cos, and a position hash instead of randomness. |
+| Scene builders | Procedural mud texture, polar ground mesh with the khop bowl, instanced grass, jittered bricks, dirt clods, banyan and mango with roots, huts, trees, hay, fence |
 | Marbles | `MeshPhysicalMaterial` glass (transmission + clearcoat + attenuation tint) with twisted cat's-eye vanes inside |
 | `Particles` | Shader point sprites for dust, sparks and confetti |
 | `sfx`, `Voice` | Web Audio synthesis (clink, roll, knock, plop, dhol, fanfare) and Web Speech rhymes |
