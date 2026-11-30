@@ -90,19 +90,18 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
 ## Lofted throw (দুই আঙুলে তুলে মারা)
 
 - **How:** press on your marble and pull back as usual, then **put a second finger down while pulling**. The shot becomes a high-arc throw. On desktop, or with one finger, use the **⚪ গড়ানো / 🌈 তোলা** button (or `L` key) to switch the next shots to lofted, or hold `Shift` while pulling.
-- **Preview:** a blue 3D dotted arc through the air, plus a ring where it will land. With the Short guide the arc stops at the landing point. The Long guide also shows the roll afterwards and any marble it will hit.
+- **Preview:** only the first third of the flight is drawn: a blue dotted arc that fades out in mid-air while still climbing. You see the launch angle and direction, but you judge the distance and landing spot yourself. There is no landing marker, whatever the aim guide setting; the Off guide hides the arc too.
 - **Flight:** launched at about 47°, at speeds from 1.6 up to 10.5 units/s. It lands 1–11 units away and comes to rest 1.3–13.8 units away, versus up to 28 for a ground roll. It clears clods, roots and marbles.
   - It lands with a soft thud and a dust puff: a small bounce (30% of the drop speed), keeping 60% of its speed, then rolls on a little.
   - The hand wobbles 25% more than for a ground shot.
 - **Aerial hits:** coming down on a marble counts as a normal hit (+1), and the impact does **1.6×** wear damage (`CFG.aerialDmg`).
 - Lofted throws work in the opening toss as well. Bots consider them too (15% / 25% / 30% of their candidate shots on Easy / Normal / Hard), so they will throw over a clod that blocks a roll.
 
-## একটানা ৩ বারের বেশি হিট নয় · Max 3 hits in a row on one marble
+## একটানা ৩ বারের বেশি হিট নয় · Max 3 hits in a row on one marble (3–7 players)
 
-- During your streak, the game counts consecutive hits on the same opponent marble. A **১/৩ · ২/৩ · ৩/৩** badge floats above that marble.
-- **3–7 players:** after the 3rd straight hit, the notice *"একই গুটিতে টানা ৩ বার হিট! অন্য গুটিতে মারুন বা খোপে ফেলুন"* appears and you keep shooting. A 4th straight hit on the same marble **does not score** and ends your turn.
+- **1v1 has no limit:** keep chain-hitting the one opponent marble for as long as you don't miss (classic 1v1 streak).
+- **3–7 players:** during your streak, the game counts consecutive hits on the same opponent marble, and a **১/৩ · ২/৩ · ৩/৩** badge floats above that marble. After the 3rd straight hit, the notice *"একই গুটিতে টানা ৩ বার হিট! অন্য গুটিতে মারুন বা খোপে ফেলুন"* appears and you keep shooting. A 4th straight hit on the same marble **does not score** and ends your turn.
   - To reset the counter, hit a **different** marble (the counter starts again at 1 for that marble), or **drop into the khop**. Dropping in at 3/3 resets it and you shoot again.
-- **1v1:** the 3rd straight hit scores its point, then the turn **passes automatically**, so nobody can chain-hit to 20.
 - The counter resets whenever the turn passes. The host syncs it to every online client.
 
 ## Controls
@@ -127,7 +126,7 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 - **Khop rule** (on by default, can be switched off in the menu): after reaching 5, 10 or 15 you must first drop your marble into the khop. Hits made while locked don't count. Getting it in unlocks hits, your marble pops out on the rim, and you shoot again.
 - A marble knocked into the khop pops back out onto the rim.
 - **দেড় বিঘত (1.5 bighot) rule:** when your turn starts, no other marble may be within 5.25 units of yours. Any that is gets moved out to 5.25 units.
-- **Max 3 hits in a row on the same marble** (see above). In 1v1 the turn passes after the 3rd; with 3–7 players a 4th doesn't count.
+- **3–7 players: max 3 hits in a row on the same marble** (see above). A 4th doesn't score and ends your turn. No limit in 1v1.
 - A lofted marble that lands on another one scores like any hit, with 1.6× wear damage.
 - First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 

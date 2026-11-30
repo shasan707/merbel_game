@@ -278,7 +278,7 @@ button{font-family:inherit;cursor:pointer}
         <li>দেড় বিঘত নিয়ম: মারার আগে কোনো মার্বেল তোমার দেড় বিঘতের মধ্যে থাকলে দূরে সরে যায়। <small>1.5-bighot rule: no marble may sit within 1.5 hand-spans of yours when your turn starts.</small></li>
         <li>মাঠের কিনারা এবড়োখেবড়ো মাটি আর ইট, বটগাছ-আমগাছের পাশে দাগ ভেতরে বেঁকে গেছে, শেকড় মাঠে ঢুকে আছে। <small>The rough border bends in around the banyan and mango trees; their roots and the mud edge knock marbles off line.</small></li>
         <li>মাটির ঢিপলা গড়ানো মার্বেলকে বাঁকিয়ে দেয় বা লাফিয়ে তোলে। দুই আঙুলে টানলে (বা 🌈) মার্বেল উঁচু করে ছোঁড়া যায় — ঢিপলা আর মার্বেলের ওপর দিয়ে। <small>Dirt clods deflect or bounce rolling marbles. Pull with two fingers (or 🌈 / Shift) for a lofted throw over them; landing right on a marble counts and hits harder.</small></li>
-        <li>একই গুটিতে টানা ৩ বারের বেশি হিট নয় — অন্য গুটিতে মারো বা খোপে ফেলো। দুজনের খেলায় ৩য় হিটের পর পালা বদল। <small>Max 3 hits in a row on the same marble: hit another one or drop into the Khop. In 1v1 the 3rd hit scores and then the turn passes.</small></li>
+        <li>৩–৭ জনের খেলায় একই গুটিতে টানা ৩ বারের বেশি হিট নয় — অন্য গুটিতে মারো বা খোপে ফেলো। দুজনের খেলায় কোনো সীমা নেই। <small>3–7 players: max 3 hits in a row on the same marble — hit another one or drop into the Khop. No limit in 1v1.</small></li>
         <li>প্রথমে ১৫ বা ২০ পয়েন্ট — জয়! <small>First to 15 or 20 wins.</small></li>
       </ul>
     </details>
@@ -722,7 +722,7 @@ function shotVel(dx, dz, p, loft) {
 // the path the shooter will take; pts = [x, y|null, z, …] (y = height while in the air)
 function computePreview(ms0, shooter, vx, vz, vy, maxLen, stopAtLanding) {
   const ms = cloneMs(ms0); ms[shooter].vx = vx; ms[shooter].vz = vz; ms[shooter].vy = vy;
-  const ev = [], pts = [], step = vy > 0 ? 0.34 : 0.3;
+  const ev = [], pts = [], step = vy > 0 ? 0.16 : 0.3;
   let len = 0, acc = 0, px = ms[shooter].x, py = 0, pz = ms[shooter].z, contact = null, land = null;
   for (let s = 0; s < 1500; s++) {
     ev.length = 0; physStep(ms, CFG.dt, ev);
@@ -1884,7 +1884,7 @@ function shoot(vx, vz, power, vy = 0) {
   const s = G.cur;
   phys[s].vx = vx; phys[s].vz = vz; phys[s].vy = vy; phys[s].y = 0;
   G.players[s].shots++;
-  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, cappedHit: false, passTurn: false,
+  G.shot = { shooter: s, hit: false, scored: false, unlocked: false, lockedHit: false, cappedHit: false,
     win: false, selfBroken: false, loft: vy > 0, t: 0, settle: 0 };
   G.phase = 'rolling'; G.acc = 0; G.aimVis = null;
   hidePreview(); showPower(0); hideHint();
@@ -1949,14 +1949,14 @@ function handleEvent(e) {
       const p = G.players[s.shooter], tgt = e.i === s.shooter ? e.j : e.i, sk = G.streak;
       const same = sk.shooter === s.shooter && sk.target === tgt;
       if (G.khopRule && p.needKhop) { s.lockedHit = true; toast('🔒 আগে খোপে ফেলো!', "Doesn't count — drop into the Khop first"); }
-      else if (same && sk.count >= HIT_CAP) {
-        // একটানা ৩ বারের বেশি নয়: a 4th straight hit on the same marble doesn't count
+      else if (G.n > 2 && same && sk.count >= HIT_CAP) {
+        // একটানা ৩ বারের বেশি নয় (3–7 players only): a 4th straight hit on the same marble doesn't count
         s.cappedHit = true;
         toast('একই গুটিতে টানা ৩ বার হয়ে গেছে — এই হিট গোনা হবে না!', 'Max 3 hits on this marble — hit another one or drop into the Khop');
       } else {
-        sk.count = same ? sk.count + 1 : 1; sk.shooter = s.shooter; sk.target = tgt;
+        // 1v1 has no limit: chain-hit the one opponent for as long as you keep hitting
+        if (G.n > 2) { sk.count = same ? sk.count + 1 : 1; sk.shooter = s.shooter; sk.target = tgt; }
         scorePoint(s); updateHUD();
-        if (sk.count >= HIT_CAP && G.n === 2) s.passTurn = true;   // 1v1: the 3rd straight hit scores, then the turn passes
         if (e.air) toast('আকাশ থেকে পড়ে হিট! 💥', 'Aerial drop — counts, and hits harder');
       }
     }
@@ -2131,7 +2131,7 @@ function onSettled() {
   for (const i of broken) { const t = 650 + (k++) * 260; setTimeout(() => { if (G.token === tok) respawnFresh(i); }, t); }
   const delay = k ? 1000 + k * 260 : 650;
   if (s.win && G.players[s.shooter].score >= G.target) { setTimeout(() => { if (G.token === tok) endGame(s.shooter); }, Math.max(900, delay)); return; }
-  const keep = (s.scored || s.unlocked) && !s.selfBroken && !s.passTurn;
+  const keep = (s.scored || s.unlocked) && !s.selfBroken;
   const missMsg = !s.scored && !s.unlocked && !s.lockedHit && !s.selfBroken && !s.cappedHit ? ['ফসকে গেল!', 'Missed — next player'] : null;
   const capNote = keep && s.scored && G.streak.shooter === s.shooter && G.streak.count >= HIT_CAP;
   if (missMsg) toast(...missMsg);
@@ -2142,8 +2142,7 @@ function onSettled() {
       msg = s.unlocked ? null : ['আবার মারো! 🔥', 'Shoot again!'];
       if (capNote) { msg = ['একই গুটিতে টানা ৩ বার হিট! অন্য গুটিতে মারুন বা খোপে ফেলুন', 'Max 3 hits reached on this marble!']; important = true; }
     } else {
-      if (s.passTurn) { msg = ['একই গুটিতে টানা ৩ বার হিট! এবার প্রতিপক্ষের পালা', 'Max 3 hits reached on this marble — turn passes']; important = true; }
-      else if (s.cappedHit) { msg = ['একই গুটিতে টানা ৩ বার হিট! এই হিট গোনা হয়নি', "Max 3 hits on this marble — that one didn't count · next player"]; important = true; }
+      if (s.cappedHit) { msg = ['একই গুটিতে টানা ৩ বার হিট! এই হিট গোনা হয়নি', "Max 3 hits on this marble — that one didn't count · next player"]; important = true; }
       G.turnPos = (G.turnPos + 1) % G.order.length; G.cur = G.order[G.turnPos]; G.streak = newStreak();
     }
     if (enforceGap(G.cur) && !important) msg = ['দেড় বিঘত দূরে! ✋', 'Too close — moved 1.5 bighot apart'];
@@ -2308,25 +2307,29 @@ const GUIDE = {
   off: { len: 0, k: 0, contact: false },
 };
 function hidePreview() { dots.count = 0; ghost.visible = false; landMark.visible = false; }
-// ground shot: dotted line along the dirt.  Lofted throw: a 3D dotted arc through the air + where it lands.
+// Ground shot: dotted line along the dirt (length set by the aim guide).
+// Lofted throw: only the first third of the climb is drawn, fading out in mid-air — you see the launch
+// angle and direction, but the distance and landing spot are yours to judge.
+const LOFT_SHOW = 0.33;
 function updatePreview(dir, power, loft) {
   G.aimVis = { dir, power, loft: !!loft };
   const gd = GUIDE[G.guide] || GUIDE.short;
   if (power < 0.02 || gd.len === 0) { hidePreview(); return; }
   const s = G.cur, v = shotVel(dir.x, dir.z, power, loft);
-  const res = computePreview(PH, s, v.vx, v.vz, v.vy, loft ? (gd.contact ? 2 + power * 2 : 0) : gd.len + power * gd.k, loft && !gd.contact);
-  const pts = res.pts, contact = gd.contact ? res.contact : null;
+  const res = computePreview(PH, s, v.vx, v.vz, v.vy, loft ? 0 : gd.len + power * gd.k, !!loft);
+  const pts = res.pts, contact = gd.contact && !loft ? res.contact : null;
   let n = 0;
-  if (loft) tmpC.setHSL(0.53 - power * 0.08, 0.9, 0.62); else tmpC.setHSL((1 - power) * 0.33, 0.95, 0.55);
-  const count = pts.length / 3;
-  for (let k = 0; k < count && n < DOTS - 6; k++) {
-    const x = pts[k * 3], yy = pts[k * 3 + 1], z = pts[k * 3 + 2], sc = loft ? 1.15 - (k / count) * 0.45 : 1 - (k / count) * 0.55;
+  const count = loft ? Math.max(2, Math.ceil((pts.length / 3) * LOFT_SHOW)) : pts.length / 3;
+  if (!loft) tmpC.setHSL((1 - power) * 0.33, 0.95, 0.55);
+  for (let k = 0; k < count && k < pts.length / 3 && n < DOTS - 6; k++) {
+    const x = pts[k * 3], yy = pts[k * 3 + 1], z = pts[k * 3 + 2], f = k / count;
+    const sc = loft ? 1.1 - f * 0.8 : 1 - f * 0.55;
+    if (loft) tmpC.setHSL(0.53 - power * 0.08, 0.9 - f * 0.5, 0.64 - f * 0.26);   // fades out toward the end
     const y = yy === null ? heightAt(x, z) + 0.05 : Math.max(heightAt(x, z), yy) + CFG.R;
     tmpM.makeScale(sc, sc, sc).setPosition(x, y, z);
     dots.setMatrixAt(n, tmpM); dots.setColorAt(n, tmpC); n++;
   }
-  landMark.visible = !!(loft && res.land);
-  if (landMark.visible) landMark.position.set(res.land.x, heightAt(res.land.x, res.land.z) + 0.03, res.land.z);
+  landMark.visible = false;   // no landing marker: judge it yourself
   ghost.visible = !!contact;
   if (contact) {
     ghost.position.set(contact.x, heightAt(contact.x, contact.z) + 0.03, contact.z);
