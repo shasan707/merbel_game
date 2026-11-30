@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`physics > does not change by accident (fingerprint of 300 seeded shots) 1`] = `"ca0e9be3"`;
+
+exports[`world layout (seeded, identical on every client) > does not change by accident 1`] = `"1fccca65"`;

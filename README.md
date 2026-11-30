@@ -1,15 +1,26 @@
 # ছড়া মার্বেল · Chora Marble
 
-A 3D take on the Bangladeshi village marble game. It runs as a single file: `index.html` (Three.js r170 from a CDN, custom physics, procedural audio, no other assets).
+A 3D take on the Bangladeshi village marble game, built with Three.js, custom deterministic physics and procedural audio. The code is split into ES modules under `src/` and built with [Vite](https://vite.dev). Three.js, PeerJS and the fonts are bundled locally, so the game loads nothing from a CDN.
 
 ## Run it
 
-- **Quickest:** double-click `index.html`. It needs internet for Three.js and Google Fonts.
-- **Recommended (and needed for phones on your Wi-Fi):** serve the folder:
-  ```bash
-  npx serve .            # or: python -m http.server 8000
-  ```
-  Then open `http://<your-PC-IP>:3000` on your phone.
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install        # once
+npm run dev        # development server with live reload, at http://localhost:5173
+npm test           # automated tests for the game core
+npm run build      # production build into dist/
+npm run preview    # serve the production build locally
+```
+
+- `npm run dev` also prints a network address (`http://<your-PC-IP>:5173`) that phones on the same Wi-Fi can open.
+- Opening `index.html` by double-click no longer works: browsers block module scripts from `file://`. Use `npm run dev`.
+- On Windows, run `npm test` from PowerShell or the VS Code terminal. From Git Bash (`/e/...` paths) Vitest fails with a drive-letter mismatch.
+
+## Deploy
+
+Vercel builds every push: `main` goes to production, and any other branch gets its own preview URL. `vercel.json` sets the build command (`npm run build`) and output folder (`dist`). The build is a plain static site, so any static host works.
 
 ## Modes
 
@@ -49,7 +60,7 @@ Everyone starts behind the scratched throw line (দাগ) and throws once towa
   | **Arcade** | The original fast table: 5–15% for light hits, 15–30% for firm, 30–50% for full power | 2–3 hard hits |
   | **Off** | No wear | never |
 
-  In every mode, the slower (struck) marble takes 15% more. Tune the realistic model with `WEAR` (`S0`, `K`, `CAP`, `CRACK_GROWTH`) in `index.html`.
+  In every mode, the slower (struck) marble takes 15% more. Tune the realistic model with `WEAR` (`S0`, `K`, `CAP`, `CRACK_GROWTH`) in `src/core/physics.js`.
 - **Below 60%** the glass shows fracture lines; **below 30%** it is badly cracked and chipped. Worn glass also gets cloudier.
 - **At 0%** the marble shatters into flying glass shards, with a breaking-glass sound and a screen shake. That player loses **2 points** (never below 0) and gets a fresh 100% marble at a safe spot. If your own marble shatters, your turn ends.
 - Wear applies to the main game, not the opening toss. It can be switched off in the menu.
@@ -130,48 +141,53 @@ The dotted line shows the first stretch of your path. If the path reaches the ot
 - A lofted marble that lands on another one scores like any hit, with 1.6× wear damage.
 - First to **15 or 20** (room setting) wins: *বিশে বিশ – খেলা ফিনিশ!*
 
-## How the code is organised (inside `index.html`)
-
-| Section | What it does |
-|---|---|
-| `CFG`, `RHYMES`, `STYLES`, `TREES`, `WORLD` | Tuning constants, rhyme list, the trees, and the seeded layout of bricks, grass, clods and roots |
-| **Physics** (`physStep`, `simulateShot`, `computePreview`) | Fixed 120 Hz physics: rolling on the ground (bowl-shaped khop, clods, roots, dented border) plus flight with gravity for lofted throws and hops, and 3D marble contact. It is **pure and deterministic**: only `+ − × ÷ √`, polynomial sin/cos, and a position hash instead of randomness. |
-| Scene builders | Procedural mud texture, polar ground mesh with the khop bowl, instanced grass, jittered bricks, dirt clods, banyan and mango with roots, huts, trees, hay, fence |
-| Marbles | `MeshPhysicalMaterial` glass (transmission + clearcoat + attenuation tint) with twisted cat's-eye vanes inside |
-| `Particles` | Shader point sprites for dust, sparks and confetti |
-| `sfx`, `Voice` | Web Audio synthesis (clink, roll, knock, plop, dhol, fanfare) and Web Speech rhymes |
-| Game flow | `newGame → startTurn → shoot → handleEvent → onSettled` |
-| AI (`aiPlan`) | Runs a few hundred shots through the real physics engine, scores each outcome, checks the best ones against its own hand-shake, then adds difficulty-based aim error |
-| Input, camera, loop | Slingshot drag, orbit camera, fixed-timestep loop |
-
-Tuning tips: change `decelMud`, `decelGrass` and `maxShot` to alter how far marbles roll; change `holeDepth` and `holeR` to make the khop easier or harder; change `DIFF` to adjust bot strength.
-
-## Splitting into modules
-
-Use Vite (`npm create vite@latest chora-marble -- --template vanilla`, then `npm i three`) and cut the file along the existing section comments:
+## How the code is organised
 
 ```
+index.html            markup only (HUD, menu, overlays)
 src/
-  config.js        CFG, RHYMES, STYLES
-  world.js         seeded WORLD layout (shared by client + server)
-  physics.js       bowlY, frictionAt, physStep, simulateShot, computePreview   ← no DOM / no THREE
-  ai.js            scoreOutcome, aiPlan
+  main.js             entry point: imports every module in order, then starts input, menu, online and the loop
+  style.css
+  core/               pure game logic: no DOM, no Three.js, runs in Node
+    util.js             math helpers, seeded random, hashes
+    config.js           CFG tuning constants, GAP, HIT_CAP, rhymes, marble styles
+    world.js            seeded layout: border shape, trees and roots, bricks, grass, clods
+    physics.js          physStep, simulateShot, computePreview, shotVel (ground and lofted), wearDamage
   render/
-    scene.js       renderer, sky/env, lights
-    terrain.js     ground texture + mesh, grass, bricks, props
-    marbles.js     makeMarble, vanes, caustics, decals
-    particles.js   Particles class + bursts
-  audio/sfx.js     procedural sounds
-  audio/voice.js   speech synthesis
-  ui/hud.js        HUD, toasts, rhymes, menu/win overlays
-  input.js         pointer/keyboard → aim
-  camera.js        follow/orbit camera
-  game.js          state machine (turns, scoring, khop rule)
-  net/             (optional) online adapters, see below
-  main.js          wires everything + the frame loop
+    scene.js            renderer, scene, camera, sky, lights
+    terrain.js          ground texture and mesh, grass, bricks, props, clods, trees
+    marbles.js          glass marbles, cat's-eye vanes, crack textures
+    decals.js           rings, aim dots, hit-counter badge, span rings
+    particles.js        dust, sparks, confetti, glass shards
+  audio/
+    sfx.js              procedural Web Audio sounds
+    voice.js            spoken rhymes (Web Speech)
+  game/
+    state.js            shared state: G, marbles (physics and visual), camera state
+    rules.js            turn flow, scoring, khop rule, 3-hit rule, wear, respawns, sync snapshots
+    ai.js               bot: searches shots with the real physics engine
+    preview.js          aim preview (ground line, lofted arc)
+  ui/
+    dom.js, hud.js, menu.js
+  net/online.js       online rooms over WebRTC (PeerJS, loaded on demand)
+  input.js            pointer, touch and keyboard input, camera orbit, HUD buttons
+  loop.js             per-frame update and the fixed-step physics loop
+  debug.js            window.__chora hook for automated browser tests
+tests/core.test.js    Vitest tests for src/core
 ```
 
-Keep `physics.js`, `world.js` and `config.js` free of DOM and Three.js code. Node can then import them, so an authoritative server and unit tests use exactly the same rules.
+- **Dependency rule:** `core/` imports nothing outside `core/`. `render/`, `audio/` and `game/state.js` never import the gameplay modules (`rules`, `ai`, `preview`, `input`, `menu`, `online`, `loop`, `hud`). Keep it that way: the gameplay modules reference each other freely, which is safe only because their start-up code runs from `main.js` through explicit `init…()` / `startLoop()` calls, not at import time.
+- **Shared variables:** an imported binding is read-only. A module that needs to change another module's variable calls a setter (`setPH`, `setMenuN`, `resetActiveChip`).
+- **Game flow:** `newGame → startTurn → shoot → handleEvent → onSettled` in `game/rules.js`.
+- **Physics** is fixed 120 Hz and deterministic: only `+ − × ÷ √`, polynomial sin/cos, and a position hash instead of randomness. Because `core/` runs in Node, a referee server can import the same files.
+
+Tuning tips: change `decelMud`, `decelGrass` and `maxShot` in `core/config.js` to alter how far marbles roll; change `holeDepth` and `holeR` to make the khop easier or harder; change `DIFF` in `game/ai.js` to adjust bot strength.
+
+## Tests
+
+`npm test` runs 14 checks on the core: the seeded world layout, determinism, containment (no marble ever leaves the field), ground and lofted ranges, aerial hits, clod behaviour and the wear model.
+
+Two of them are fingerprints: one of the world layout and one of 300 seeded shots. They fail on any change to physics or layout, including intended ones. After an intended change, review the difference in behaviour, then update them with `npx vitest run -u`.
 
 ## Alternative online back-ends
 
@@ -193,8 +209,9 @@ The flow for each turn:
 ```js
 // server.js  —  npm i socket.io
 import { Server } from 'socket.io';
-import { simulateShot, CFG } from './src/physics.js';   // same module as the client
-import { WORLD } from './src/world.js';
+import { simulateShot } from './src/core/physics.js';   // same modules as the client
+import { CFG } from './src/core/config.js';
+import { WORLD } from './src/core/world.js';
 
 const io = new Server(3001, { cors: { origin: '*' } });
 const rooms = new Map();   // roomId -> { players:[sid,sid], state }
@@ -213,8 +230,8 @@ io.on('connection', (sock) => {
     const seat = r.players.indexOf(sock.id);
     if (seat !== r.state.cur || Math.hypot(vx, vz) > CFG.maxShot + 1e-6) return;   // anti-cheat
     io.to(roomId).emit('shot', { seat, vx, vz });                     // clients animate now
-    const res = simulateShot(r.state.phys, seat, vx, vz, 4000);       // server decides the outcome
-    applyRules(r.state, seat, res);  // same scoring / khop / turn logic as game.js
+    const res = simulateShot(r.state.phys, seat, vx, vz, 0, 4000);    // server decides the outcome (5th argument = vy for lofted throws)
+    applyRules(r.state, seat, res);  // same scoring / khop / turn logic as game/rules.js
     io.to(roomId).emit('settled', r.state);
   });
 
@@ -253,7 +270,7 @@ set(ref(db, `rooms/${roomId}/state`), { phys, scores, needKhop, cur, seq });
 onValue(ref(db, `rooms/${roomId}/state`), (s) => applySettled(s.val()));
 ```
 
-Add Security Rules so only the seat whose turn it is can push a shot, and reject `vx² + vz² > maxShot²`. Without a server, the shooter's client is the referee. That's fine for friends; use a Cloud Function (running `physics.js`) if you need cheat-proof results.
+Add Security Rules so only the seat whose turn it is can push a shot, and reject `vx² + vz² > maxShot²`. Without a server, the shooter's client is the referee. That's fine for friends; use a Cloud Function (running `src/core/physics.js`) if you need cheat-proof results.
 
 ### Extras worth adding
 
