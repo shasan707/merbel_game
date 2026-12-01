@@ -131,6 +131,26 @@ The camera follows a rolling marble smoothly and zooms out on its own when the m
 
 The dotted line shows the first stretch of your path. If the path reaches the other marble, a ghost ring and coloured dots show where that marble will go.
 
+## Graphics
+
+The whole scene is generated in code: no image or model files are downloaded.
+
+- **Ground:** a painted map of the field plus a tiling soil layer (grit, pebbles, pits) with a normal map, so it holds up close to the camera.
+- **Grass:** dense 3D blades that sway, darker at the root; the patches have uneven edges.
+- **Trees:** bark-textured trunks and thousands of small leaf sprays that tremble and cast dappled shade; leaves drift down from the banyan.
+- **Sky:** slow drifting clouds and a hazy tree line on the horizon.
+- **Effects (High only):** soft bloom on glass and the sun, a warm colour grade and a vignette.
+
+The menu has a **গ্রাফিক্স · Graphics** setting, remembered per device:
+
+| Setting | What it does |
+|---|---|
+| স্বয়ংক্রিয় · Auto (default) | Starts on High. If the device stays under about 25 frames a second for a few seconds, it switches to Low and remembers that. |
+| উঁচু · High | Effects on, full grass and foliage, sharper shadows. |
+| কম · Low | No effects, 40% of the grass, 60% of the leaves, smaller shadow map. |
+
+Add `?gfx=high` or `?gfx=low` to the address to force a level for one visit (used by the tests).
+
 ## Rules as implemented
 
 - Hit **any** other marble: **+1**, a rhyme pops up (and is spoken), and **you shoot again**. Each shot scores at most 1 point. A miss passes the turn to the next player in toss order.
@@ -154,8 +174,10 @@ src/
     world.js            seeded layout: border shape, trees and roots, bricks, grass, clods
     physics.js          physStep, simulateShot, computePreview, shotVel (ground and lofted), wearDamage
   render/
-    scene.js            renderer, scene, camera, sky, lights
-    terrain.js          ground texture and mesh, grass, bricks, props, clods, trees
+    scene.js            renderer, scene, camera, sky and clouds, lights
+    textures.js         procedural textures: soil, bark, straw, leaves, horizon
+    terrain.js          ground texture and mesh, grass, bricks, props, clods, trees, foliage
+    post.js             graphics quality (auto/high/low) and the effect chain
     marbles.js          glass marbles, cat's-eye vanes, crack textures
     decals.js           rings, aim dots, hit-counter badge, span rings
     particles.js        dust, sparks, confetti, glass shards

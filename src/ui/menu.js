@@ -7,6 +7,7 @@ import { decorate, hideTossBoard, toast, updateHUD } from './hud.js';
 import { localRoster, myName, newGame } from '../game/rules.js';
 import { hidePreview } from '../game/preview.js';
 import { cancelDrag } from '../input.js';
+import { Q, setQuality } from '../render/post.js';
 import { Net, hostRematch, setNet } from '../net/online.js';
 
 export function selectSeg(key, val) {
@@ -49,6 +50,7 @@ export function initMenu() {
     seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     G[key] = val;
     if (key === 'mode') applyModeUI();
+    if (key === 'gfx') setQuality(val);
     if (key === 'n' && G.phase === 'menu') setMenuN(val);
     if (Net.role === 'host' && !Net.started) Net.broadcastLobby();
     sfx.init(); sfx.ui();
@@ -58,6 +60,7 @@ export function initMenu() {
   try { G.rings = localStorage.getItem('chora-rings') === '1'; } catch (_) {}
   $('optRings').checked = G.rings;
   $('optRings').addEventListener('change', () => { G.rings = $('optRings').checked; try { localStorage.setItem('chora-rings', G.rings ? '1' : '0'); } catch (_) {} });
+  selectSeg('gfx', Q.pref);   // graphics quality: a personal setting, remembered on this device
   $('bPlay').onclick = () => { sfx.init(); readOptions(); try { localStorage.setItem('chora-name', myName()); } catch (_) {} G.mode = G.mode === 'online' ? 'ai' : G.mode; newGame(localRoster()); };
   $('bResume').onclick = () => {
     sfx.init(); G.voice = $('optVoice').checked;

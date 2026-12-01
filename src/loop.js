@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { TAU, clamp, lerp, lerpAngle } from './core/util.js';
 import { CFG, GAP, HIT_CAP, MAXP, STYLES } from './core/config.js';
 import { isRest, physStep, shotVel } from './core/physics.js';
-import { SUN_DIR, camera, flash, renderer, scene, setShadowSize, sky, sun } from './render/scene.js';
-import { heightAt } from './render/terrain.js';
+import { SUN_DIR, TIME, camera, flash, renderer, setShadowSize, sky, sun } from './render/scene.js';
+import { heightAt, updateAmbience } from './render/terrain.js';
+import { renderFrame, resizePost } from './render/post.js';
 import { marbleMeshes } from './render/marbles.js';
 import { activeRing, bighotGroup, bighotMesh, capSprite, capTex, holeRing, hpArc, hpBack, rangeMarks } from './render/decals.js';
 import { MUD, dust, shards, sparks } from './render/particles.js';
@@ -216,11 +217,12 @@ function frame(now) {
   updateDecals(t);
   dust.update(dt); sparks.update(dt); shards.update(dt);
   flash.intensity *= Math.exp(-dt * 14);
-  renderer.render(scene, camera);
+  TIME.value = t; updateAmbience(dt);
+  renderFrame(now);
 }
 function onResize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h);
+  renderer.setSize(w, h); resizePost();
   camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix();
   const sc = (h * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   dust.mat.uniforms.uScale.value = sc; sparks.mat.uniforms.uScale.value = sc;
